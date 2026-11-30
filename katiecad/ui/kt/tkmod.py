@@ -12,6 +12,7 @@ normal Toplevel gets a title bar that can be dragged, overrideredirect ones (pop
 tool tips) have none.
 """
 
+import os
 import sys
 import time
 import math
@@ -2246,8 +2247,20 @@ class Tk(Wm, Misc, GeometrieMixin):
         self._kt_bewegung_senden()
         name = Window._system_keyboard.keycode_to_string(key) if hasattr(Window, "_system_keyboard") else ""
         shift = "shift" in modifiers
-        keysym, char = EV.keysym_aus(name, codepoint, shift)
         state = self._kt_modifier_state()
+        if "ctrl" in (modifiers or ()):                  # the modifiers of this very key event
+            state |= EV.CONTROL
+        if state & EV.CONTROL:
+            # Ctrl+letter: some systems (Windows) send the control character (Ctrl+C = "\x03") as
+            # the text of the key; the shortcut <Control-c> needs the letter itself
+            if len(name or "") == 1 and name.isalnum():
+                codepoint = name
+            elif isinstance(key, int) and (48 <= key <= 57 or 97 <= key <= 122):
+                codepoint = chr(key)
+        keysym, char = EV.keysym_aus(name, codepoint, shift)
+        if os.environ.get("KATIECAD_TASTENLOG"):
+            print(f"[KatieCAD] Taste key={key!r} name={name!r} codepoint={codepoint!r} "
+                  f"modifiers={list(modifiers or ())} -> keysym={keysym!r} state={state}")
         if state & EV.CONTROL and char and len(char) == 1 and char.isalpha():
             char = chr(ord(char.lower()) - 96)
         # Shift+Tab stays keysym "Tab" with Shift in event.state, as under Tk on Windows

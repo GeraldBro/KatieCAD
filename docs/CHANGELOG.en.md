@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.3
+- Fix: **Ctrl shortcuts (Ctrl+C, Ctrl+V, Ctrl+X and others) on Windows:** if the system reports the control character instead of the letter for Ctrl+letter, the shortcut was not recognised. The letter is now taken from the key itself. With the environment variable `KATIECAD_TASTENLOG=1` the program prints every key press to the terminal (for troubleshooting).
 - Fix: **Input windows in the colours of the program:** the small prompt windows (scale factor, page number, names, dimensions and more) were white in the plain Tk look and in English only ("Cancel", "Illegal value"). They now use the colours and controls of the other dialogs, with labels and error messages in all four languages.
 - New: **Spread the window over all monitors on Linux (X11):** the button with the two squares in the title bar, so far Windows only, now also appears on Linux with the X Window System (XWayland too, e.g. with `SDL_VIDEODRIVER=x11`) as soon as more than one monitor is detected (via `xrandr`). Still not on macOS and not on pure Wayland, where programs may not place their windows themselves.
 
