@@ -229,23 +229,33 @@ messagebox = _modul(
 
 # ------------------------------------------------------------ simpledialog
 class _Abfrage:
-    """Like tkinter.simpledialog: Label, Entry, OK / Cancel (plain Tk look)."""
+    """Like tkinter.simpledialog: Label, Entry, OK / Cancel - in the colours of the program
+    (ttk widgets, background of the other dialogs) and in the language of the interface."""
 
     def __init__(self, title, prompt, initialvalue=None, parent=None, umwandeln=str,
                  minvalue=None, maxvalue=None, fehlertext=""):
+        from katiecad.common.i18n import tr
+        from katiecad.model.core import FARBEN
+        from katiecad.ui.kt import ttkmod as TT
         self.ergebnis = None
         root = T._base.ROOT[0]
         eltern = parent.winfo_toplevel() if parent is not None else root
         dlg = T.Toplevel(eltern)
         dlg.title(title or "")
         dlg.resizable(False, False)
-        T.Label(dlg, text=prompt, justify=T.LEFT).grid(row=0, padx=5, sticky=T.W)
-        e = T.Entry(dlg, name="entry")
-        e.grid(row=1, padx=5, sticky=T.W + T.E)
+        try:
+            dlg.configure(bg=FARBEN["bg_mittel"])
+        except Exception:
+            pass
+        rahmen = TT.Frame(dlg, padding=12)
+        rahmen.pack(fill=T.BOTH, expand=True)
+        TT.Label(rahmen, text=prompt, justify=T.LEFT, wraplength=420).pack(anchor=T.W)
+        e = TT.Entry(rahmen, width=34)
+        e.pack(fill=T.X, pady=(6, 8))
         if initialvalue is not None:
             e.insert(0, str(initialvalue))
             e.select_range(0, T.END)
-        box = T.Frame(dlg)
+        box = TT.Frame(rahmen)
         self._dlg, self._kt_e = dlg, e
 
         def ok(_ev=None):
@@ -257,13 +267,13 @@ class _Abfrage:
             try:
                 wert = umwandeln(s)
             except ValueError:
-                fehler(fehlertext or "Not a valid value.")
+                fehler(fehlertext or tr("dlg.eingabe.ungueltig"))
                 return "break"
             if minvalue is not None and wert < minvalue:
-                fehler(f"The allowed minimum value is {minvalue}. Please try again.")
+                fehler(tr("dlg.eingabe.min", p0=minvalue))
                 return "break"
             if maxvalue is not None and wert > maxvalue:
-                fehler(f"The allowed maximum value is {maxvalue}. Please try again.")
+                fehler(tr("dlg.eingabe.max", p0=maxvalue))
                 return "break"
             self.ergebnis = wert
             schliessen()
@@ -274,16 +284,16 @@ class _Abfrage:
             return "break"
 
         def fehler(text):
-            messagebox.showwarning("Illegal value", text + "\nPlease try again")
+            messagebox.showwarning(tr("dlg.eingabe.titel"), text)
             e.focus_set()
 
         def schliessen():
             dlg.grab_release()
             dlg.destroy()
 
-        T.Button(box, text="OK", width=10, command=ok, default=T.ACTIVE).pack(side=T.LEFT, padx=5, pady=5)
-        T.Button(box, text="Cancel", width=10, command=abbruch).pack(side=T.LEFT, padx=5, pady=5)
-        box.grid(row=2)
+        TT.Button(box, text=tr("dlg.ok"), command=ok).pack(side=T.LEFT, padx=4)
+        TT.Button(box, text=tr("dlg.abbrechen"), command=abbruch).pack(side=T.LEFT, padx=4)
+        box.pack()
         dlg.bind("<Return>", ok)
         dlg.bind("<KP_Enter>", ok)
         dlg.bind("<Escape>", abbruch)
@@ -298,18 +308,28 @@ class _Abfrage:
         dlg.wait_window()
 
 
+def tr_ganzzahl():
+    from katiecad.common.i18n import tr
+    return tr("dlg.eingabe.keine_ganzzahl")
+
+
+def tr_zahl():
+    from katiecad.common.i18n import tr
+    return tr("dlg.eingabe.keine_zahl")
+
+
 def askstring(title, prompt, **kw):
     return _Abfrage(title, prompt, kw.get("initialvalue"), kw.get("parent")).ergebnis
 
 
 def askinteger(title, prompt, **kw):
     return _Abfrage(title, prompt, kw.get("initialvalue"), kw.get("parent"), int,
-                    kw.get("minvalue"), kw.get("maxvalue"), "Not an integer.").ergebnis
+                    kw.get("minvalue"), kw.get("maxvalue"), tr_ganzzahl()).ergebnis
 
 
 def askfloat(title, prompt, **kw):
     return _Abfrage(title, prompt, kw.get("initialvalue"), kw.get("parent"), float,
-                    kw.get("minvalue"), kw.get("maxvalue"), "Not a floating-point value.").ergebnis
+                    kw.get("minvalue"), kw.get("maxvalue"), tr_zahl()).ergebnis
 
 
 class Dialog:
