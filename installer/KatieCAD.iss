@@ -1,7 +1,7 @@
 ; Inno Setup script - Windows installer for KatieCAD
-; Build:  iscc /DAppVersion=1.2.2 installer\KatieCAD.iss
+; Build:  iscc /DAppVersion=1.2.3 installer\KatieCAD.iss
 #ifndef AppVersion
-  #define AppVersion "1.2.2"
+  #define AppVersion "1.2.3"
 #endif
 
 [Setup]

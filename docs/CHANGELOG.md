@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.2.3
+- Neu: **Fenster über alle Monitore spannen unter Linux (X11):** Der Knopf mit den zwei Quadraten in der Titelleiste, bisher nur unter Windows, erscheint jetzt auch unter Linux mit dem X Window System (auch XWayland, z. B. mit `SDL_VIDEODRIVER=x11`), sobald mehr als ein Monitor erkannt wird (über `xrandr`). Unter macOS und unter reinem Wayland gibt es ihn weiterhin nicht, weil dort Programme ihre Fenster nicht selbst platzieren dürfen.
+
 ## 1.2.2
 - Neu: **Bogen, Ellipse und Spline in 3D:** Die 2D-Werkzeuge Bogen, Ellipse und Spline stehen jetzt auch in der 3D-Ansicht zur Verfügung und zeichnen auf der Arbeitsebene bzw. der Körperfläche unter der Maus (mit Objektfang, Eingabezeile und Vorschau). *Bogen:* Startpunkt, Punkt auf dem Bogen, Endpunkt (also auch Halbkreise). *Ellipse:* Mittelpunkt, Ende der ersten Achse, Punkt für die zweite Halbachse; lässt sich wie Kreis und Rechteck hochziehen. *Spline:* beliebig viele Stützpunkte, Enter beendet. Bogen und Spline sind offen und können nicht hochgezogen werden.
 - Fix: **macOS: 2D-Werkzeuge blieben nach dem Wechsel von 3D zurück ins 2D ausgegraut** (Elektro-Werkzeuge u. a.): Das Schließen der 3D-Ansicht läuft jetzt auch dann bis zum Ende, wenn dabei ein Fehler auftritt, und gibt die Werkzeuge in jedem Fall wieder frei.

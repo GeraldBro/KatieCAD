@@ -10,8 +10,9 @@ native frame stays: resizing at the edges, shadow and rounded corners as usual.
 
 macOS: close / minimise / zoom as the three coloured dots on the left, title centred.
 Windows / Linux: minimise / maximise / close on the right, close turns red on hover.
-With more than one monitor (Windows) a fourth button spreads the window over the work areas
-of all monitors - Windows itself can only maximise on one; a second click restores it.
+With more than one monitor (Windows, Linux with the X Window System) a fourth button spreads the
+window over all monitors - the systems themselves can only maximise on one; a second click
+restores it. Not on macOS and not on Wayland (applications may not place their windows there).
 
 KATIECAD_TITELLEISTE=system keeps the title bar of the operating system.
 """
@@ -40,14 +41,50 @@ def gewuenscht():
 _monitor_cache = [0.0, []]
 
 
+def _x11():
+    """True when the window lives on an X server (also XWayland); native Wayland: False."""
+    if not sys.platform.startswith("linux") or not os.environ.get("DISPLAY"):
+        return False
+    treiber = os.environ.get("SDL_VIDEODRIVER", "").lower()
+    if treiber:
+        return treiber == "x11"
+    return os.environ.get("XDG_SESSION_TYPE", "").lower() != "wayland" or not os.environ.get("WAYLAND_DISPLAY")
+
+
+def _monitore_x11():
+    """Monitor rectangles (left, top, right, bottom) from `xrandr --query`; [] if not possible."""
+    import re
+    import shutil
+    import subprocess
+    if not shutil.which("xrandr"):
+        return []
+    try:
+        text = subprocess.run(["xrandr", "--query"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    erg = []
+    for zeile in text.splitlines():
+        m = re.match(r"^\S+ connected (?:primary )?(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", zeile)
+        if m:
+            w, h, x, y = (int(v) for v in m.groups())
+            if w > 0 and h > 0:
+                erg.append((x, y, x + w, y + h))
+    return erg
+
+
 def monitore():
-    """Work areas (left, top, right, bottom) of all monitors, without the task bar.
-    Windows only (elsewhere: [] -> no button); cached for two seconds."""
-    if not sys.platform.startswith("win"):
+    """Rectangles (left, top, right, bottom) of all monitors: the work areas without the task
+    bar on Windows, the whole monitors on X11. Elsewhere: [] -> no button; cached for two seconds."""
+    win = sys.platform.startswith("win")
+    if not win and not _x11():
         return []
     jetzt = time.monotonic()
     if jetzt - _monitor_cache[0] < 2.0:
         return _monitor_cache[1]
+    if not win:
+        erg = _monitore_x11()
+        _monitor_cache[0], _monitor_cache[1] = jetzt, erg
+        return erg
     erg = []
     try:
         import ctypes
@@ -85,7 +122,18 @@ def alle_monitore():
 
 def _fenster_rechteck(neu=None):
     """Window rectangle (left, top, right, bottom) in screen pixels; with `neu` it is set
-    exactly (SetWindowPos: Kivy's left/top/size add the hidden system frame)."""
+    exactly (SetWindowPos: Kivy's left/top/size add the hidden system frame).
+    X11: Kivy's own left / top / size (SDL moves the borderless window directly)."""
+    if not sys.platform.startswith("win"):
+        try:
+            if neu is not None:
+                x0, y0, x1, y1 = (int(v) for v in neu)
+                Window.size = (max(1, x1 - x0), max(1, y1 - y0))
+                Window.left, Window.top = x0, y0
+            w, h = Window.size
+            return Window.left, Window.top, Window.left + w, Window.top + h
+        except Exception:
+            return None
     try:
         import ctypes
         from ctypes import wintypes
