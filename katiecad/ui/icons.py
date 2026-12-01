@@ -165,7 +165,8 @@ def _zeichne(name, d, c, f):
         d.ellipse([36 * f, 36 * f, 64 * f, 64 * f], outline=c, width=int(w * f))
         L([(8, 50), (36, 50)]); L([(64, 50), (92, 50)])
     elif name == "verbindung":
-        L([(10, 50), (90, 50)]); L([(50, 10), (50, 90)]); P(50, 50, 13)
+        # junction as drawn in the diagram: line, branch going down, diagonal tap to a second line
+        L([(10, 30), (50, 30), (50, 72)]); L([(50, 52), (70, 30), (90, 30)])
     elif name == "querverweis":
         L([(8, 50), (58, 50)])
         d.polygon([(58 * f, 28 * f), (92 * f, 50 * f), (58 * f, 72 * f)], fill=c)

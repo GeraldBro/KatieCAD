@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.3
+- Geändert: **Symbol des Verbindungs-Werkzeugs** in der Elektro-Leiste zeigt jetzt die gezeichnete Verbindung (Leitung mit abzweigender Verbindung) statt eines Kreuzes mit Punkt, das mit einem Fadenkreuz verwechselt werden konnte.
 - Fix: **Tastenkürzel mit Strg (Strg+C, Strg+V, Strg+X u. a.) unter Windows:** Wenn das System für Strg+Buchstabe das Steuerzeichen statt des Buchstabens meldet, wurde das Kürzel nicht erkannt. Der Buchstabe wird jetzt aus der Taste selbst bestimmt. Mit der Umgebungsvariable `KATIECAD_TASTENLOG=1` schreibt das Programm jeden Tastendruck ins Terminal (zur Fehlersuche).
 - Fix: **Eingabefenster in den Farben des Programms:** Die kleinen Abfragefenster (Skalierfaktor, Seitenzahl, Namen, Maße u. a.) waren weiß im Standard-Tk-Aussehen und englisch („Cancel“, „Illegal value“). Sie verwenden jetzt die Farben und Bedienelemente der übrigen Dialoge, deutsche/englische/spanische/französische Beschriftung und Fehlermeldungen.
 - Neu: **Fenster über alle Monitore spannen unter Linux (X11):** Der Knopf mit den zwei Quadraten in der Titelleiste, bisher nur unter Windows, erscheint jetzt auch unter Linux mit dem X Window System (auch XWayland, z. B. mit `SDL_VIDEODRIVER=x11`), sobald mehr als ein Monitor erkannt wird (über `xrandr`). Unter macOS und unter reinem Wayland gibt es ihn weiterhin nicht, weil dort Programme ihre Fenster nicht selbst platzieren dürfen.
