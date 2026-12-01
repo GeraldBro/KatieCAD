@@ -62,16 +62,27 @@ class Kamera:
 
     def basis(self):
         """(right, up, forward) unit vectors in world coordinates."""
+        c = self.__dict__.get("_basis_c")
+        if c is not None and c[0] == self.yaw and c[1] == self.pitch:
+            return c[2]
         e = self.richtung_zum_auge()
         f = v_mul(e, -1.0)
         y = math.radians(self.yaw)
         r = (math.cos(y), math.sin(y), 0.0)
         u = v_cross(r, f)
-        return r, v_norm(u), f
+        erg = (r, v_norm(u), f)
+        self.__dict__["_basis_c"] = (self.yaw, self.pitch, erg)
+        return erg
 
     def auge(self):
+        schl = (self.yaw, self.pitch, tuple(self.ziel), self.abstand)
+        c = self.__dict__.get("_auge_c")
+        if c is not None and c[0] == schl:
+            return c[1]
         r, u, f = self.basis()
-        return v_sub(self.ziel, v_mul(f, self.abstand))
+        erg = v_sub(self.ziel, v_mul(f, self.abstand))
+        self.__dict__["_auge_c"] = (schl, erg)
+        return erg
 
     # ---- projection ------------------------------------------------------
     def proj(self, p, cx, cy):
@@ -567,9 +578,28 @@ def _tris_vorbereiten(netze, kamera, cx, cy, offen=None):
     return out
 
 
-def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px):
+RASTER_PX = 48.0
+
+
+def _tri_raster(tris):
+    """Screen grid over the triangle boxes: ({cell: [index]}, [index without box]). Finds the
+    triangles that can hide an edge without testing all of them (large models)."""
+    zellen, ohne = {}, []
+    for n, (_t, bb) in enumerate(tris):
+        if bb is None:
+            ohne.append(n)
+            continue
+        for cxi in range(int(bb[0] // RASTER_PX) - 0, int(bb[2] // RASTER_PX) + 1):
+            for cyi in range(int(bb[1] // RASTER_PX), int(bb[3] // RASTER_PX) + 1):
+                zellen.setdefault((cxi, cyi), []).append(n)
+    return zellen, ohne
+
+
+def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster=None):
     """Visible / hidden parts of the edges of `netze` against the occluders `tris`.
     -> (sichtbar, verdeckt): polylines [(sx, sy), ...] in pixels."""
+    if raster is None and len(tris) > 60:
+        raster = _tri_raster(tris)
     r, u, f = kamera.basis()
     eye = kamera.auge()
     sicht, verdeckt = [], []
@@ -588,8 +618,18 @@ def _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px):
             # only triangles whose screen box touches the edge can hide a part of it
             ex0, ex1 = min(x1, x2) - 1, max(x1, x2) + 1
             ey0, ey1 = min(y1, y2) - 1, max(y1, y2) + 1
-            kand = [(tri, bb) for tri, bb in tris
-                    if bb is None or not (bb[2] < ex0 or bb[0] > ex1 or bb[3] < ey0 or bb[1] > ey1)]
+            if raster is not None and (ex1 - ex0) * (ey1 - ey0) < 4e8:
+                zellen, ohne = raster
+                nums = set(ohne)
+                for cxi in range(int(ex0 // RASTER_PX), int(ex1 // RASTER_PX) + 1):
+                    for cyi in range(int(ey0 // RASTER_PX), int(ey1 // RASTER_PX) + 1):
+                        nums.update(zellen.get((cxi, cyi), ()))
+                kand = [tris[k] for k in sorted(nums)]
+                kand = [(tri, bb) for tri, bb in kand
+                        if bb is None or not (bb[2] < ex0 or bb[0] > ex1 or bb[3] < ey0 or bb[1] > ey1)]
+            else:
+                kand = [(tri, bb) for tri, bb in tris
+                        if bb is None or not (bb[2] < ex0 or bb[0] > ex1 or bb[3] < ey0 or bb[1] > ey1)]
             def frei(t):
                 """True = visible, False = hidden, None = not computable at parameter t."""
                 pm = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t,
@@ -671,8 +711,9 @@ def sichtbare_linien_je(gruppen, kamera, cx, cy, proben=10, min_px=14.0, offen=N
     tris = _tris_vorbereiten(alle, kamera, cx, cy, offen)
     rad = _strahl_laenge(alle, kamera)
     out = {}
+    raster = _tri_raster(tris) if len(tris) > 60 else None
     for key, netze in gruppen:
-        s, v = _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px)
+        s, v = _sichtbarkeit(netze, tris, kamera, cx, cy, rad, proben, min_px, raster)
         a, b = out.get(key, ([], []))
         out[key] = (a + s, b + v)
     return out

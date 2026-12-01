@@ -12,6 +12,7 @@ also pulls closed 2D shapes up or down into solids ("push/pull").
 """
 
 import math
+import os
 import re
 import time
 from copy import deepcopy
@@ -22,7 +23,8 @@ from katiecad.ui import meldung as messagebox
 from katiecad.common.i18n import tr
 from katiecad.model.core import (FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
                                  quader, zylinder, kegel, pyramide, kugel)
-VERDECKT_SCHNELL_S = 0.45      # hidden-line run faster than this (seconds): stay hidden while navigating
+VERDECKT_SCHNELL_S = 0.25      # hidden-line run faster than this (seconds): full quality while navigating
+VERDECKT_GROB_S = 1.5          # coarse run slower than this: wireframe while navigating (very big models)
 from katiecad.model import geom3d as G
 from katiecad.model import szene3d as S
 from katiecad.model import schrank as SCHR
@@ -467,6 +469,7 @@ class Ansicht3D(tk.Frame):
         self._verdeckt_cache = None                # (signature, result of the hidden-line run)
         self._verdeckt_aktuell = None              # result used by the current drawing
         self._verdeckt_dauer = None                # seconds of the last real hidden-line run
+        self._verdeckt_dauer_grob = None           # same for the coarse run (while turning)
         self._ruhe_id = None                       # wheel zoom: draw fast until it stops
         self.breite, self.hoehe = 900, 600
         self._drag = None
@@ -717,7 +720,7 @@ class Ansicht3D(tk.Frame):
                 self._linie(a, b, FARBEN["gelb"], 1, (4, 3), "szene")
                 self._text3(G.v_mul(G.v_add(a, b), 0.5), t, FARBEN["gelb"])
         paare, offen = S.koerper_netze_offen(elemente)
-        erg = self._verdeckt_ergebnis(paare, offen) if self._verdeckt_an() else None
+        erg = self._verdeckt_ergebnis(paare, offen, self._verdeckt_grob()) if self._verdeckt_an() else None
         self._verdeckt_aktuell = erg
         if erg is not None:
             fertig = set()
@@ -742,38 +745,57 @@ class Ansicht3D(tk.Frame):
         self._hover_zeichnen()
 
     # ---- hidden edges ----------------------------------------------------
+    def _navigiert(self):
+        if self._ruhe_id is not None:
+            return True
+        d = self._drag
+        return bool(d and d.get("art") in ("orbit", "pan"))
+
+    def _verdeckt_grob(self):
+        """Coarse hidden-line run (fewer samples): while turning / zooming a model whose full run
+        is not quick."""
+        return (self._navigiert() and self._verdeckt_dauer is not None
+                and self._verdeckt_dauer >= VERDECKT_SCHNELL_S)
+
     def _verdeckt_an(self):
-        """Hidden edges are removed. While the view is turned or zoomed the fast wireframe is only
-        used when the hidden-line run is slow (big model); with a quick run (the usual case) the
-        view stays in hidden mode all the time - no flicker to wireframe and back."""
+        """Hidden edges are removed. The view stays in hidden mode while it is turned or zoomed:
+        in full quality when the run is quick, with a coarse run (fewer samples) when it is not.
+        Only for really big models (even the coarse run is slow) the fast wireframe is shown
+        while navigating."""
         if not self.verdeckt_var.get():
             return False
+        if not self._navigiert():
+            return True
         if self._verdeckt_dauer is None or self._verdeckt_dauer < VERDECKT_SCHNELL_S:
             return True
-        if self._ruhe_id is not None:
-            return False
-        d = self._drag
-        return not (d and d.get("art") in ("orbit", "pan"))
+        g = self._verdeckt_dauer_grob
+        return g is None or g < VERDECKT_GROB_S
 
     def _zug_px(self, pl, farbe, breite=1, tag="szene"):
         """Polyline given in pixels."""
         if len(pl) >= 2:
             self.canvas.create_line(*[v for p in pl for v in p], fill=farbe, width=breite, tags=tag)
 
-    def _verdeckt_ergebnis(self, paare, offen):
+    def _verdeckt_ergebnis(self, paare, offen, grob=False):
         """{id(element): (visible polylines, hidden polylines)} - cached as long as camera,
         window size and bodies stay the same."""
         alt = self._verdeckt_cache
         c = [alt] if alt else []
         t0 = time.perf_counter()
         erg = S.verdeckt_ergebnis(paare, offen, self.kamera, *self._mitte(), cache=c,
-                                  signatur_extra=(self.breite, self.hoehe))
+                                  signatur_extra=(self.breite, self.hoehe), grob=grob)
         self._verdeckt_cache = c[0] if c else None
         if self._verdeckt_cache is not alt:            # really computed (no cache hit)
-            # the fastest of the last runs counts: a single slow run (busy computer, first run)
-            # must not switch the whole view to wireframe while turning
-            self._verdeckt_dauern = (getattr(self, "_verdeckt_dauern", []) + [time.perf_counter() - t0])[-3:]
-            self._verdeckt_dauer = min(self._verdeckt_dauern)
+            dt = time.perf_counter() - t0
+            if os.environ.get("KATIECAD_3DLOG"):
+                print("3D verdeckt: %.3f s (%s), %d Netze" % (dt, "grob" if grob else "fein", len(paare)))
+            if grob:
+                self._verdeckt_dauer_grob = dt
+            else:
+                # the fastest of the last runs counts: a single slow run (busy computer, first
+                # run) must not switch the whole view to a coarser mode while turning
+                self._verdeckt_dauern = (getattr(self, "_verdeckt_dauern", []) + [dt])[-3:]
+                self._verdeckt_dauer = min(self._verdeckt_dauern)
         return erg
 
     def _achsenkreuz(self):

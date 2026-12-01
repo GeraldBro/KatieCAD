@@ -592,12 +592,12 @@ def koerper_netze_offen(elemente):
     return paare, offen
 
 
-def verdeckt_ergebnis(paare, offen, kamera, cx, cy, cache=None, signatur_extra=()):
+def verdeckt_ergebnis(paare, offen, kamera, cx, cy, cache=None, signatur_extra=(), grob=False):
     """Hidden-line run over [(element, mesh)] -> {id(element): (visible polylines, hidden polylines)}
     in pixels. `cache` is a one-element list holding (signature, result)."""
     sig = [round(kamera.yaw, 4), round(kamera.pitch, 4), tuple(round(v, 3) for v in kamera.ziel),
            round(kamera.abstand, 3), round(kamera.skala, 5), kamera.perspektive,
-           round(cx, 2), round(cy, 2), tuple(signatur_extra)]
+           round(cx, 2), round(cy, 2), tuple(signatur_extra), bool(grob)]
     gruppen, index = [], {}
     for el, nz in paare:
         if id(el) not in index:
@@ -610,8 +610,11 @@ def verdeckt_ergebnis(paare, offen, kamera, cx, cy, cache=None, signatur_extra=(
     if cache and cache[0] and cache[0][0] == sig:
         return cache[0][1]
     n_tri = sum(len(nz.dreiecke()) for _k, netze in gruppen for nz in netze)
-    erg = G.sichtbare_linien_je(gruppen, kamera, cx, cy, proben=10 if n_tri < 1500 else 5,
-                                offen=offen)
+    if grob:                                  # while turning: fewer samples, still hidden-line
+        erg = G.sichtbare_linien_je(gruppen, kamera, cx, cy, proben=3, min_px=40.0, offen=offen)
+    else:
+        erg = G.sichtbare_linien_je(gruppen, kamera, cx, cy, proben=10 if n_tri < 1500 else 5,
+                                    offen=offen)
     if cache is not None:
         cache[:] = [(sig, erg)]
     return erg
