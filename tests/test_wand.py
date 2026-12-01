@@ -326,4 +326,11 @@ for _dx, _dy in ((0, -124), (0, -620), (0, 0), (1, 0), (1, -620), (40, 60), (120
           and abs(_r["punkt"][0] - 504) < 1e-6 and abs(_r["punkt"][1] - 424) < 1e-6,
           f"Verbinden am Eck {_dx},{_dy}: {_r}")
 
+# T-Anschluss an eine Wand mit Ausrichtung "rechts": das Ende geht auf die Mitte des Wandkoerpers
+_R = Wand([(0, 0), (0, 5000)], dicke=240, ausrichtung="rechts")
+_Td = Wand([(3000, 2500), (10, 2500)], dicke=120)
+_r = core.wand_verbinden(_Td, _R)
+check(isinstance(_r, dict) and _r.get("modus") == "t" and abs(abs(_r["punkt"][0]) - 120.0) < 1e-6,
+      f"T an Wand 'rechts': Ende auf Koerpermitte {_r}")
+
 print(f"test_wand - {ok} Checks bestanden")

@@ -2436,6 +2436,15 @@ def _wand_t_anschluss(x, y):
     centre line of y (extended or trimmed in its own direction). -> dict or None."""
     if x.geschlossen or len(x.punkte) < 2:
         return None
+    # centre line of the BODY of y (for "links"/"rechts" walls the stored line is a face, not the
+    # middle: an end that is placed on the face leaves a gap at a slanted or thinner wall)
+    ypts = y.punkte
+    if y.ausrichtung != "mitte" and len(y.punkte) >= 2:
+        try:
+            ml, mr = y._versatz_ecken()
+            ypts = [((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0) for a, b in zip(ml, mr)]
+        except Exception:
+            ypts = y.punkte
     best = None
     schon = None
     # an end that lies near a corner (inner vertex) of y can be joined to exactly that vertex: the
@@ -2449,21 +2458,21 @@ def _wand_t_anschluss(x, y):
     for k in range(n_y):
         if not y.geschlossen and k in (0, n_y - 1):
             continue                                  # real ends: the corner join handles them
-        va = y.punkte[k - 1]
-        vb = y.punkte[(k + 1) % n_y]
-        if (math.hypot(y.punkte[k][0] - va[0], y.punkte[k][1] - va[1]) < tol
-                or math.hypot(y.punkte[k][0] - vb[0], y.punkte[k][1] - vb[1]) < tol):
+        va = ypts[k - 1]
+        vb = ypts[(k + 1) % n_y]
+        if (math.hypot(ypts[k][0] - va[0], ypts[k][1] - va[1]) < tol
+                or math.hypot(ypts[k][0] - vb[0], ypts[k][1] - vb[1]) < tol):
             continue                                  # tiny segments: no real corner
         for idx in (0, -1):
             e = x.punkte[idx]
-            d = math.hypot(y.punkte[k][0] - e[0], y.punkte[k][1] - e[1])
+            d = math.hypot(ypts[k][0] - e[0], ypts[k][1] - e[1])
             if d <= reichweite and (ecke is None or d < ecke[0]):
-                ecke = (d, idx, tuple(y.punkte[k]))
+                ecke = (d, idx, tuple(ypts[k]))
     for idx in (0, -1):
         e = x.punkte[idx]
         v = x.punkte[1] if idx == 0 else x.punkte[-2]
         for i, j in y._segmente():
-            a, b = y.punkte[i], y.punkte[j]
+            a, b = ypts[i], ypts[j]
             sl = math.hypot(b[0] - a[0], b[1] - a[1])
             if sl < max(y.dicke, 1e-9):
                 continue
