@@ -319,7 +319,7 @@ check(_t.einfuegepunkt == "oben_rechts" and abs(_t.x + 10) < 1e-6, "180 Grad: An
 
 # Wand verbinden: Ende am Eck (Innenpunkt) einer Wand -> genau an diesen Eckpunkt, nicht weiter weg
 _L = Wand([(-2000, 424), (504, 424), (504, 900), (1500, 1200)], dicke=240)
-for _dx, _dy in ((0, -124), (0, 0), (1, 0), (40, 60), (120, -124)):
+for _dx, _dy in ((0, -124), (0, -620), (0, 0), (1, 0), (1, -620), (40, 60), (120, -124)):
     _S = Wand([(504 + _dx, -400), (504 + _dx, 424 + _dy)], dicke=240)
     _r = core.wand_verbinden(_S, _L)
     check(isinstance(_r, dict) and _r.get("modus") == "t" and _r["index"] == -1

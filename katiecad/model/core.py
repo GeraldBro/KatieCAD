@@ -2438,11 +2438,12 @@ def _wand_t_anschluss(x, y):
         return None
     best = None
     schon = None
-    # an end that lies at a corner (inner vertex) of y is joined to exactly that vertex: the
+    # an end that lies near a corner (inner vertex) of y can be joined to exactly that vertex: the
     # extension of the end often runs parallel to one of the two segments and past the end of the
     # other one, so the intersection search below would miss the corner and pick a far away
-    # segment instead
+    # segment instead (it is only used when it is not worse than the best intersection found)
     tol = max(x.dicke, y.dicke)
+    reichweite = tol * 6.0
     n_y = len(y.punkte)
     ecke = None
     for k in range(n_y):
@@ -2456,10 +2457,8 @@ def _wand_t_anschluss(x, y):
         for idx in (0, -1):
             e = x.punkte[idx]
             d = math.hypot(y.punkte[k][0] - e[0], y.punkte[k][1] - e[1])
-            if d <= tol and (ecke is None or d < ecke[0]):
+            if d <= reichweite and (ecke is None or d < ecke[0]):
                 ecke = (d, idx, tuple(y.punkte[k]))
-    if ecke is not None:
-        return {"modus": "t", "wand": x, "index": ecke[1], "punkt": ecke[2]}
     for idx in (0, -1):
         e = x.punkte[idx]
         v = x.punkte[1] if idx == 0 else x.punkte[-2]
@@ -2489,6 +2488,8 @@ def _wand_t_anschluss(x, y):
                 continue
             if best is None or d < best[0]:
                 best = (d, idx, ip)
+    if ecke is not None and (best is None or ecke[0] <= best[0]):
+        return {"modus": "t", "wand": x, "index": ecke[1], "punkt": ecke[2]}
     if best is None:
         best = schon                     # nothing left to attach
     if best is None:
