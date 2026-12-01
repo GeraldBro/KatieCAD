@@ -79,7 +79,7 @@ from katiecad.model.core import (
     Layer, Layout, Element, Linie, Kreis, Bogen, Rechteck, Polylinie, Text,
     Ellipse, Spline, Wand, Kabelkanal, kanal_kette, kanal_versatz, KANAL_LAYER, KANAL_LAYER_FARBE, kanal_formstueck, kanal_aus_koerper, _variantenname, Oeffnung, Raum, RAUM_LAYER, RAUM_LAYER_FARBE, Decke, Treppe, Dach, DACH_LAYER, DACH_LAYER_FARBE, DACH_VORGABE, TREPPE_LAYER, TREPPE_LAYER_FARBE, etage_basis, DECKE_LAYER, DECKE_LAYER_FARBE, DECKE_VORGABE, WAND_LAYER, WAND_LAYER_FARBE,
     wand_verknuepfen, wand_in_linien, wand_verbinden, wand_schliessen,
-    Bemassung, Viewport, Schraffur, Bild, konturen_aus_elementen, bereich_an_punkt,
+    Bemassung, Viewport, etage_ausgeblendet, Schraffur, Bild, konturen_aus_elementen, bereich_an_punkt,
     AttributDefinition, Leitung, Verbindungspunkt, Querverweis,
     Verbindung, ElektroMaske, Klemme, Kabel, Koordinatenfeld, ZUSAMMENGESETZT,
     Koerper3D, Gruppe3D, Skizze3D, Bemassung3D, Text3D,
@@ -265,20 +265,7 @@ def _treppe_von_unten(app, el):
 
 def _etage_aus(app, el):
     """True for building parts of another storey while a single storey is shown (view only)."""
-    f = getattr(app, "_etage_filter", None)
-    if f is None or getattr(el, "etage", None) is None:
-        return False
-    if isinstance(el, Dach):                # the roof hides the interior: not shown in a single storey
-        return True
-    if isinstance(el, Decke):
-        # slabs: the floor of the storey (ceiling slab of the storey below, or its own floor slab)
-        # stays, the ceiling above it is hidden so the interior can be seen
-        if el.art == "decke":
-            return el.etage != f - 1
-        return el.etage != f
-    if isinstance(el, Treppe):              # the stair that arrives from below stays visible
-        return el.etage != f and not (el.etage == f - 1 and el.durchbruch)
-    return el.etage != f
+    return etage_ausgeblendet(getattr(app, "_etage_filter", None), el)
 
 
 class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarDockMixin):
@@ -540,6 +527,7 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
 
         self._vp_modus_var = tk.StringVar(value="layout")
         self._vp_massstab_var = tk.StringVar(value="1:1")
+        self._vp_etage_var = tk.StringVar(value="")
         self._vp_sperre_var = tk.BooleanVar(value=False)
         self._vp_status_var = tk.StringVar(value="")
 
@@ -2428,6 +2416,18 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         ttk.Separator(self.viewport_leiste, orient=tk.VERTICAL).pack(
             side=tk.LEFT, fill=tk.Y, padx=6)
 
+        self._vp_lbl_etage = ttk.Label(self.viewport_leiste, text=tr("vp.leiste.etage"),
+                                       style="Title.TLabel")
+        self._vp_lbl_etage.pack(side=tk.LEFT)
+        self._vp_cb_etage = ttk.Combobox(self.viewport_leiste, textvariable=self._vp_etage_var,
+                                         values=[tr("vp.leiste.etage_alle")], width=8,
+                                         state="readonly")
+        self._vp_cb_etage.pack(side=tk.LEFT, padx=2)
+        self._vp_cb_etage.bind("<<ComboboxSelected>>", self._vp_etage_gewaehlt)
+
+        ttk.Separator(self.viewport_leiste, orient=tk.VERTICAL).pack(
+            side=tk.LEFT, fill=tk.Y, padx=6)
+
         self._vp_chk_sperre = ttk.Checkbutton(self.viewport_leiste,
                                               text=tr("vp.leiste.sperren"),
                                               variable=self._vp_sperre_var,
@@ -2480,16 +2480,60 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             self._vp_massstab_var.set(massstab_text(vp.zoom))
             self._vp_sperre_var.set(vp.gesperrt)
             state = "normal"
+        self._vp_etage_anzeige(vp)
         for w in (getattr(self, "_vp_btn_plus", None),
                   getattr(self, "_vp_btn_minus", None),
                   getattr(self, "_vp_btn_fit", None),
                   getattr(self, "_vp_cb_massstab", None),
+                  getattr(self, "_vp_cb_etage", None),
                   getattr(self, "_vp_chk_sperre", None)):
             if w is not None:
                 try:
                     w.configure(state=state)
                 except Exception:
                     pass
+
+    def _etagen_im_modell(self):
+        """Storeys that exist in the drawing (model space), also while a layout is shown."""
+        return sorted({el.etage for el in self.elemente
+                       if isinstance(el, (Wand, Oeffnung, Decke, Treppe))})
+
+    def _vp_etage_anzeige(self, vp):
+        """Storey box of the viewport bar: values and current choice of the active viewport."""
+        cb = getattr(self, "_vp_cb_etage", None)
+        if cb is None:
+            return
+        alle = tr("vp.leiste.etage_alle")
+        etagen = self._etagen_im_modell()
+        n = getattr(vp, "etage", None) if vp is not None else None
+        if n is not None and n not in etagen:
+            etagen = sorted(etagen + [n])
+        try:
+            cb.configure(values=[alle] + [str(e) for e in etagen])
+        except Exception:
+            pass
+        self._vp_etage_var.set(alle if n is None else str(n))
+
+    def _vp_etage_setzen(self, vp, n):
+        """Only storey n (None = all) in this viewport: screen, print, PDF, DXF."""
+        if vp is None or getattr(vp, "etage", None) == n:
+            return
+        self._snapshot()
+        vp.etage = n
+        self.redraw()
+        self._viewport_modus_anzeige_aktualisieren()
+        self.status.set(tr("msg.vp.etage_alle") if n is None else tr("msg.vp.etage", n=n))
+
+    def _vp_etage_gewaehlt(self, event=None):
+        vp = self._aktiver_viewport
+        if vp is None:
+            return
+        text = self._vp_etage_var.get()
+        try:
+            n = int(text)
+        except ValueError:
+            n = None
+        self._vp_etage_setzen(vp, n)
 
     def _viewport_name(self, vp):
         try:
@@ -5702,6 +5746,18 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
 
     def etage_dialog(self):
         """View > Storey...: window to choose "All" or one of the existing storeys."""
+        if self._ist_layout():                  # layout: the storey of the active / selected viewport
+            vp = self._aktiver_viewport
+            if vp is None:
+                vps = [e for e in self.auswahl if isinstance(e, Viewport)]
+                vp = vps[0] if len(vps) == 1 else None
+            if vp is None:
+                self.status.set(tr("msg.vp.etage_waehlen"))
+                return
+            dlg = EtageAnsichtDialog(self.root, self._etagen_im_modell(), vp.etage)
+            if dlg.result is not None:
+                self._vp_etage_setzen(vp, None if dlg.result == "gesamt" else dlg.result)
+            return
         dlg = EtageAnsichtDialog(self.root, self._etagen_vorhanden(), self._etage_filter)
         if dlg.result is not None:
             self.etage_ansicht_setzen(None if dlg.result == "gesamt" else dlg.result)
@@ -6652,25 +6708,36 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         if getattr(vp, "ansicht3d", None):
             self._zeichne_viewport_3d(vp, vcx, vcy, skala, clip)
             return
-        for me in self.elemente:
-            l = self.layers.get(me.layer)
-            if l and not l.sichtbar:
-                continue
-            b = me.bbox()
-            ax, ay = tf(b[0], b[1])
-            bx, by = tf(b[2], b[3])
-            if (max(ax, bx) < clip[0] or min(ax, bx) > clip[2] or
-                    max(ay, by) < clip[1] or min(ay, by) > clip[3]):
-                continue
-            self._zeichne_element(me, tags=("layout",), tf=tf, skala=skala, clip=clip)
+        # the storey of the viewport replaces the view filter of the model while it is drawn
+        # (a stair from the storey below is drawn dashed by this filter)
+        alt_filter = self._etage_filter
+        self._etage_filter = getattr(vp, "etage", None)
+        try:
+            for me in self.elemente:
+                l = self.layers.get(me.layer)
+                if l and not l.sichtbar:
+                    continue
+                if etage_ausgeblendet(self._etage_filter, me):
+                    continue
+                b = me.bbox()
+                ax, ay = tf(b[0], b[1])
+                bx, by = tf(b[2], b[3])
+                if (max(ax, bx) < clip[0] or min(ax, bx) > clip[2] or
+                        max(ay, by) < clip[1] or min(ay, by) > clip[3]):
+                    continue
+                self._zeichne_element(me, tags=("layout",), tf=tf, skala=skala, clip=clip)
+        finally:
+            self._etage_filter = alt_filter
 
     def _zeichne_viewport_3d(self, vp, vcx, vcy, skala, clip):
         """3D wireframe of the model inside a layout viewport."""
         from katiecad.model import szene3d as S3
 
+        vp_etage = getattr(vp, "etage", None)
+
         def sichtbar(el):
             l = self.layers.get(el.layer)
-            return not (l and not l.sichtbar)
+            return not (l and not l.sichtbar) and not etage_ausgeblendet(vp_etage, el)
 
         kam = S3.vp_kamera(vp, skala)
         verdeckt = bool((vp.ansicht3d or {}).get("verdeckt"))

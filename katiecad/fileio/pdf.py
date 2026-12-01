@@ -13,7 +13,7 @@ from katiecad.ui import meldung as messagebox
 
 from katiecad.model.core import (
     ZEICHNUNGSFORMATE, MASSSTAEBE, LINIENTYPEN, PdfSeite,
-    Text, Bemassung, Viewport, schrift_fett, schrift_name,
+    Text, Bemassung, Viewport, etage_ausgeblendet, schrift_fett, schrift_name,
     Linie, Rechteck, Polylinie, Kreis, Bogen, Wand, Oeffnung, Kabelkanal, Raum, wand_verknuepfen,
     BlockReferenz, Schraffur, Bild, Querverweis, Verbindungspunkt,
     Verbindung, ElektroMaske, Klemme, Koordinatenfeld, Kabel,
@@ -193,9 +193,11 @@ def _pdf_viewport_3d(seite, vp, elemente, layers, farbig, cxp, cyp):
     """3D wireframe view of the model inside a viewport."""
     from katiecad.model import szene3d as S
 
+    vp_etage = getattr(vp, "etage", None)
+
     def sichtbar(el):
         l = layers.get(el.layer)
-        return not (l and not l.sichtbar)
+        return not (l and not l.sichtbar) and not etage_ausgeblendet(vp_etage, el)
 
     kam = S.vp_kamera(vp, vp.zoom)
     elemente = S.ohne_tueren(elemente, bool((vp.ansicht3d or {}).get("tueren_aus")))
@@ -227,9 +229,12 @@ def _pdf_viewport(seite, vp, elemente, layers, farbig, rahmen,
     if getattr(vp, "ansicht3d", None):
         _pdf_viewport_3d(seite, vp, elemente, layers, farbig, cxp, cyp)
         elemente = []
+    vp_etage = getattr(vp, "etage", None)
     for me in elemente:
         l = layers.get(me.layer)
         if l and not l.sichtbar:
+            continue
+        if etage_ausgeblendet(vp_etage, me):
             continue
         b = me.bbox()
         ax, ay = tf(b[0], b[1])

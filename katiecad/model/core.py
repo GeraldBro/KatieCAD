@@ -2385,6 +2385,23 @@ def wand_verknuepfen(elemente):
     waende_bereinigen(waende)
 
 
+def etage_ausgeblendet(f, el):
+    """True for building parts of another storey while only storey f is shown (f None = all)."""
+    if f is None or getattr(el, "etage", None) is None:
+        return False
+    if isinstance(el, Dach):                # the roof hides the interior: not shown in a single storey
+        return True
+    if isinstance(el, Decke):
+        # slabs: the floor of the storey (ceiling slab of the storey below, or its own floor slab)
+        # stays, the ceiling above it is hidden so the interior can be seen
+        if el.art == "decke":
+            return el.etage != f - 1
+        return el.etage != f
+    if isinstance(el, Treppe):              # the stair that arrives from below stays visible
+        return el.etage != f and not (el.etage == f - 1 and el.durchbruch)
+    return el.etage != f
+
+
 def etage_basis(elemente, n):
     """Floor level (mm) of storey n: 0 for the ground floor, otherwise the top of the ceiling
     over storey n-1. None while that ceiling does not exist."""
@@ -3203,7 +3220,7 @@ class Bild(Element):
 class Viewport(Element):
     def __init__(self, x, y, breite, hoehe,
                  modell_zentrum_x=0.0, modell_zentrum_y=0.0,
-                 zoom=1.0, gesperrt=False, ansicht3d=None, **kw):
+                 zoom=1.0, gesperrt=False, ansicht3d=None, etage=None, **kw):
         super().__init__("viewport", **kw)
         self.x, self.y = x, y
         self.breite, self.hoehe = breite, hoehe
@@ -3214,6 +3231,11 @@ class Viewport(Element):
         self.aktiv = False
         # None = normal 2D view; dict {"yaw", "pitch", "persp", "zielz", "abstand"} = 3D wireframe
         self.ansicht3d = dict(ansicht3d) if ansicht3d else None
+        # None = all storeys; n = only storey n is shown in this viewport (screen, print, export)
+        try:
+            self.etage = None if etage is None else int(etage)
+        except (TypeError, ValueError):
+            self.etage = None
 
     def bbox(self):
         return (self.x, self.y, self.x + self.breite, self.y + self.hoehe)

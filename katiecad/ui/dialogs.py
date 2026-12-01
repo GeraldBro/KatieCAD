@@ -1191,6 +1191,17 @@ class ViewportDialog(tk.Toplevel):
         ttk.Combobox(f, textvariable=self.ms_var, values=MASSSTAEBE,
                      width=12).grid(row=row, column=1, sticky=tk.W, pady=3)
         row += 1
+        ttk.Label(f, text=tr("vp.leiste.etage")).grid(row=row, column=0, sticky=tk.W, pady=3)
+        self._etage_alle = tr("vp.leiste.etage_alle")
+        etagen = sorted({e.etage for e in self.app.elemente if hasattr(e, "etage")
+                         and e.__class__.__name__ in ("Wand", "Oeffnung", "Decke", "Treppe")})
+        if getattr(vp, "etage", None) is not None and vp.etage not in etagen:
+            etagen = sorted(etagen + [vp.etage])
+        self.etage_var = tk.StringVar(value=self._etage_alle if getattr(vp, "etage", None) is None
+                                      else str(vp.etage))
+        ttk.Combobox(f, textvariable=self.etage_var, values=[self._etage_alle] + [str(e) for e in etagen],
+                     width=12, state="readonly").grid(row=row, column=1, sticky=tk.W, pady=3)
+        row += 1
         self.gesperrt_var = tk.BooleanVar(value=vp.gesperrt)
         ttk.Checkbutton(f, text=tr("dlg.viewport.sperren"),
                         variable=self.gesperrt_var).grid(row=row, column=1,
@@ -1245,6 +1256,10 @@ class ViewportDialog(tk.Toplevel):
             if ms and ms != self._ms_start:
                 vp.zoom = parse_massstab(ms)
             vp.gesperrt = bool(self.gesperrt_var.get())
+            try:
+                vp.etage = int(self.etage_var.get())
+            except ValueError:
+                vp.etage = None
             self.result = True
             self.destroy()
         except Exception as e:

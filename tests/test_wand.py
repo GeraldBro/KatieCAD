@@ -333,4 +333,21 @@ _r = core.wand_verbinden(_Td, _R)
 check(isinstance(_r, dict) and _r.get("modus") == "t" and abs(abs(_r["punkt"][0]) - 120.0) < 1e-6,
       f"T an Wand 'rechts': Ende auf Koerpermitte {_r}")
 
+# Viewport mit eigener Etage: nur diese Etage wird gezeichnet (PDF/DXF/Druck)
+_vw = [core.Wand([(0, 0), (5000, 0), (5000, 4000), (0, 4000)], geschlossen=True, etage=0),
+       core.Wand([(0, 0), (5000, 0), (5000, 4000), (0, 4000)], geschlossen=True, etage=1)]
+core.wand_verknuepfen(_vw)
+_n = {}
+for _e in (None, 0, 1):
+    _vp = core.Viewport(10, 10, 150, 150, modell_zentrum_x=2500, modell_zentrum_y=2000, zoom=0.02, etage=_e)
+    _sp = core.PdfSeite(297, 210)
+    PDF._pdf_viewport(_sp, _vp, _vw, {}, True, False, 1.0, False)
+    _n[_e] = len(_sp.ops)
+check(_n[0] == _n[1] and _n[None] > _n[0], f"Viewport-Etage filtert im PDF {_n}")
+_vd = core.Viewport(1, 2, 3, 4, etage=1).to_dict(); _vd.pop("typ")
+check(core.Viewport(**_vd).etage == 1 and core.Viewport(1, 2, 3, 4).etage is None
+      and core.Viewport(1, 2, 3, 4, etage="x").etage is None, "Viewport.etage Round-Trip / alte Dateien")
+check(core.etage_ausgeblendet(None, _vw[0]) is False and core.etage_ausgeblendet(1, _vw[0]) is True,
+      "etage_ausgeblendet")
+
 print(f"test_wand - {ok} Checks bestanden")
