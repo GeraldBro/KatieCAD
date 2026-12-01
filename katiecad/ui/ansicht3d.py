@@ -22,7 +22,7 @@ from katiecad.ui import meldung as messagebox
 from katiecad.common.i18n import tr
 from katiecad.model.core import (FARBEN, UI_SCHRIFT, Wand, Oeffnung, Decke, Treppe, Dach, etage_basis, Koerper3D, Gruppe3D, Skizze3D, kanal_rechteck, kanal_kette, kanal_versatz, kanal_aus_koerper, kanal_formstueck, Bemassung3D, Text3D, Viewport,
                                  quader, zylinder, kegel, pyramide, kugel)
-VERDECKT_SCHNELL_S = 0.15      # hidden-line run faster than this (seconds): stay hidden while navigating
+VERDECKT_SCHNELL_S = 0.45      # hidden-line run faster than this (seconds): stay hidden while navigating
 from katiecad.model import geom3d as G
 from katiecad.model import szene3d as S
 from katiecad.model import schrank as SCHR
@@ -770,7 +770,10 @@ class Ansicht3D(tk.Frame):
                                   signatur_extra=(self.breite, self.hoehe))
         self._verdeckt_cache = c[0] if c else None
         if self._verdeckt_cache is not alt:            # really computed (no cache hit)
-            self._verdeckt_dauer = time.perf_counter() - t0
+            # the fastest of the last runs counts: a single slow run (busy computer, first run)
+            # must not switch the whole view to wireframe while turning
+            self._verdeckt_dauern = (getattr(self, "_verdeckt_dauern", []) + [time.perf_counter() - t0])[-3:]
+            self._verdeckt_dauer = min(self._verdeckt_dauern)
         return erg
 
     def _achsenkreuz(self):
