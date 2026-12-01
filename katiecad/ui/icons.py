@@ -78,10 +78,11 @@ def _zeichne(name, d, c, f):
         L([(14, 34), (66, 34), (66, 84)], 5); L([(14, 56), (44, 56), (44, 84)], 5)
         L([(14, 34), (14, 56)], 5); L([(66, 84), (44, 84)], 5)
     elif name == "tuer":
-        L([(10, 30), (30, 30)], 5); L([(10, 46), (30, 46)], 5)
-        L([(76, 30), (90, 30)], 5); L([(76, 46), (90, 46)], 5)
-        L([(30, 46), (30, 86)], 5)
-        L([(30 + 46 * math.sin(math.radians(a)), 86 - 46 * math.cos(math.radians(a)))
+        # as drawn in the plan: two wall pieces, the open leaf at the hinge, the quarter arc
+        L([(6, 58), (34, 58), (34, 74), (6, 74), (6, 58)], 4)
+        L([(66, 58), (94, 58), (94, 74), (66, 74), (66, 58)], 4)
+        L([(34, 58), (34, 26)], 4)
+        L([(34 + 32 * math.sin(math.radians(a)), 58 - 32 * math.cos(math.radians(a)))
            for a in range(0, 91, 10)], 4)
     elif name == "fenster":
         L([(10, 30), (28, 30)], 5); L([(10, 54), (28, 54)], 5)

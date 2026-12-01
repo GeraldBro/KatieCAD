@@ -1426,12 +1426,13 @@ KANAL_LAYER = "CD"                           # cable ducts (own layer, red)
 KANAL_LAYER_FARBE = ("#ff3030", 0.35)
 WAND_AUSRICHTUNGEN = ("mitte", "links", "rechts")
 WAND_SCHRAFFUREN = ("", "schraeg", "kreuz", "voll")   # none / diagonal / cross-hatch / solid fill
-TUER_MODELLE = ("einfach", "doppel", "doppel_ungleich", "rolltor")   # single / double / double uneven / roller shutter
+TUER_MODELLE = ("einfach", "doppel", "doppel_ungleich", "rolltor", "schiebe")   # single / double / double uneven / roller shutter / sliding
 TUER_MODELL_VORGABE = {                       # width, height per door model (mm)
     "einfach": (1010.0, 2010.0),
     "doppel": (1760.0, 2010.0),
     "doppel_ungleich": (1500.0, 2010.0),
     "rolltor": (3000.0, 2500.0),
+    "schiebe": (1200.0, 2010.0),
 }
 ETAGE_MAX = 15                                 # highest storey number
 
@@ -1923,6 +1924,22 @@ class Oeffnung(Element):
         return (self.x, self.y, math.cos(a), math.sin(a), ol, orr)
 
     def prims(self):
+        out = self._prims_kern()
+        if self.art == "tuer":
+            # door frame: dashed lines across the opening on both wall faces (every door model)
+            cx, cy, ux, uy, ol, orr = self._lage()
+            nx, ny = -uy, ux
+            h = self.breite / 2.0
+            for q in (ol, -orr):
+                s_ = -h
+                while s_ < h - 1e-6:
+                    e_ = min(s_ + 150.0, h)
+                    out.append(([(cx + ux * s_ + nx * q, cy + uy * s_ + ny * q),
+                                 (cx + ux * e_ + nx * q, cy + uy * e_ + ny * q)], False))
+                    s_ = e_ + 100.0
+        return out
+
+    def _prims_kern(self):
         cx, cy, ux, uy, ol, orr = self._lage()
         nx, ny = -uy, ux
         h = self.breite / 2.0
@@ -1949,6 +1966,14 @@ class Oeffnung(Element):
             return out
         seite = -1.0 if self.umkehren else 1.0                   # swing side (+ = left of the wall direction)
         q0 = ol if seite > 0 else -orr
+        if self.modell == "schiebe":                             # sliding door: arrow along the wall
+            ri = 1.0 if self.spiegeln else -1.0                  # direction the leaf slides to
+            qa = q0 + seite * 150.0
+            a0, a1 = -ri * h * 0.8, ri * h * 0.8
+            kopf = min(150.0, h * 0.3)
+            out.append(([pt(a0, qa), pt(a1, qa)], False))
+            out.append(([pt(a1 - ri * kopf, qa + kopf * 0.45), pt(a1, qa), pt(a1 - ri * kopf, qa - kopf * 0.45)], False))
+            return out
 
         def fluegel(sh, richtung, b):
             """Leaf of width b hinged at sh (richtung +1/-1: towards the other jamb) + its arc."""

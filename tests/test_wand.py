@@ -33,7 +33,10 @@ check(abs(t._lage()[0] - 2500) < 1e-9 and abs(w._luecken[0][1] - (2500 - 505) / 
 t.verschieben(0, 1000)
 wand_verknuepfen([w, t])
 check(w._luecken == [] and t._geo is None, "Tuer ausserhalb: keine Luecke, freies Symbol")
-check(len(t.prims()) == 4, "Tuer: 2 Laibungen, Blatt, Bogen")
+_tp = t.prims()
+check(len(_tp) > 4 and len(_tp[0][0]) == 2 and len(_tp[2][0]) == 2, "Tuer: Laibungen, Blatt, Bogen, Rahmenlinien")
+check(len(_tp[3][0]) == 17 or len(_tp[3][0]) > 2, "Tuer: Bogen")
+check(all(len(pl) == 2 for pl, _c in _tp[4:]) and len(_tp) - 4 >= 6, "Tuer: gestrichelter Rahmen auf beiden Wandseiten")
 check(len(f.prims()) == 4, "Fenster: 2 Laibungen + 2 Glaslinien")
 # flags: hinge and swing
 a = Oeffnung("tuer", 0, 0, 0.0, breite=1000, dicke=200)
@@ -235,8 +238,9 @@ _ein = core.Oeffnung("tuer", 0, 0, 0, breite=1500)
 _dp = core.Oeffnung("tuer", 0, 0, 0, breite=1500, modell="doppel")
 _du = core.Oeffnung("tuer", 0, 0, 0, breite=1500, modell="doppel_ungleich", anteil=0.67)
 _rt = core.Oeffnung("tuer", 0, 0, 0, breite=3000, modell="rolltor")
-check(len(_ein.prims()) == 4 and len(_dp.prims()) == 6 and len(_du.prims()) == 6, "Tuermodelle: Einfach 1, Doppel 2 Fluegel")
-_hoch = lambda o: max(p[1] for pl, _c in o.prims() for p in pl)
+_n_rahmen = len(_ein.prims()) - 4
+check(_n_rahmen >= 8 and len(_dp.prims()) == 6 + _n_rahmen and len(_du.prims()) == 6 + _n_rahmen, "Tuermodelle: Einfach 1, Doppel 2 Fluegel (+ Rahmenlinien)")
+_hoch = lambda o: max(p[1] for pl, _c in o._prims_kern() for p in pl)
 check(abs(_hoch(_ein) - (120 + 1500)) < 1e-6 and abs(_hoch(_dp) - (120 + 750)) < 1e-6
       and abs(_hoch(_du) - (120 + 1005)) < 1e-6, "Tuermodelle: Flügelbreiten (gleich / ungleich)")
 _ds = core.Oeffnung("tuer", 0, 0, 0, breite=1500, modell="doppel_ungleich", spiegeln=True)

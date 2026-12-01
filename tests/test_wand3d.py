@@ -342,6 +342,32 @@ for _w in ("bogen", "ellipse", "spline"):
             check(i18n.TEXTE[_sp_].get(_k), f"i18n {_k} {_sp_}")
 print("test_wand3d 3D-Bogen/Ellipse/Spline OK", ok)
 
+# ---- doors in 3D: open leaves, sliding door, dashed frame in the plan ----
+def _ext(netze, i):
+    v = [q[i] for n in netze for q in n.punkte]
+    return min(v), max(v)
+_e1 = core.Oeffnung("tuer", 0, 0, 0, breite=1000, dicke=240)
+_n1 = S.virtuelle_netze(_e1)
+check(len(_n1) == 1 and _ext(_n1, 1)[0] >= -1e-6 and _ext(_n1, 1)[1] > 1000 and _ext(_n1, 0)[1] - _ext(_n1, 0)[0] < 60,
+      "Tuer 3D: Fluegel steht offen (90 Grad zur Aufschlagseite)")
+_e1.umkehren = True
+check(_ext(S.virtuelle_netze(_e1), 1)[1] < 1e-6 and _ext(S.virtuelle_netze(_e1), 1)[0] < -1000, "Tuer 3D: Aufschlag umkehren (Cache aktualisiert)")
+_e1.umkehren = False; _e1.spiegeln = True
+check(_ext(S.virtuelle_netze(_e1), 0)[0] > 400, "Tuer 3D: Scharnier spiegeln (Cache aktualisiert)")
+check(len(S.virtuelle_netze(core.Oeffnung("tuer", 0, 0, 0, breite=1500, dicke=240, modell="doppel"))) == 2, "Doppeltuer 3D: zwei offene Fluegel")
+_rt3 = S.virtuelle_netze(core.Oeffnung("tuer", 0, 0, 0, breite=3000, dicke=240, modell="rolltor"))
+check(len(_rt3) == 1 and _ext(_rt3, 1)[1] - _ext(_rt3, 1)[0] < 60, "Rolltor 3D bleibt geschlossen")
+_sc = core.Oeffnung("tuer", 0, 0, 0, breite=1200, dicke=240, modell="schiebe")
+_ns = S.virtuelle_netze(_sc)
+check("schiebe" in core.TUER_MODELLE and len(_ns) == 1 and _ext(_ns, 0)[1] <= -500 and 120 < _ext(_ns, 1)[0], "Schiebetuer 3D: neben der Oeffnung vor der Wand")
+_sp = _sc.prims()
+check(not any(len(pl) > 3 for pl, _c in _sp) and len(_sp) > 8 and max(p[1] for pl, _c in _sp for p in pl) < 120 + 400,
+      "Schiebetuer 2D: Laibungen, gestrichelter Rahmen, Pfeil - kein Bogen")
+check(all(i18n.TEXTE[_l].get(k) for _l in ("de", "en", "es", "fr") for k in ("dlg.wand.modell.schiebe", "dlg.wand.spiegeln_schiebe")), "i18n Schiebetuer")
+_fr = [pl for pl, _c in core.Oeffnung("tuer", 0, 0, 0, breite=1000, dicke=240).prims() if len(pl) == 2 and abs(pl[0][1] - pl[1][1]) < 1e-9 and abs(abs(pl[0][1]) - 120) < 1e-9]
+check({round(pl[0][1]) for pl in _fr} == {120, -120} and len(_fr) >= 8, "Tuer 2D: gestrichelter Rahmen an beiden Wandseiten")
+print("test_wand3d Tueren OK", ok)
+
 # ---- hardening: garbage from files must not hang or crash ----
 _nan = float("nan"); _inf = float("inf")
 _ts = core.Treppe(_nan, _inf, _nan, breite=_nan, hoehe=_inf, steigungen=10 ** 9, auftritt=-5, etage=10 ** 9, gelaender_hoehe=_nan)

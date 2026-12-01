@@ -44,7 +44,7 @@ def _wand_sig(el):
                 el.dicke, el.bauweise, el.richtung, el.auge, el.r_innen, el.drehwinkel, el._zbasis,
                 el.gelaender, el.gelaender_hoehe, el.wangen)
     return (el.x, el.y, el.winkel, el.breite, el.hoehe, el.bruestung, el.dicke, el.ausrichtung, el._zbasis,
-            el.art, tuple(el._lage()))
+            el.art, tuple(el._lage()), el.modell, el.spiegeln, el.umkehren, el.anteil)
 
 
 def virtuelle_netze(el):
@@ -90,11 +90,49 @@ def virtuelle_netze(el):
         def pt(s, w):
             return (cx + ux * s + nx * (q + w), cy + uy * s + ny * (q + w))
 
-        quad = [pt(-h, -d), pt(h, -d), pt(h, d), pt(-h, d)]
         z0 = el._zbasis + el.bruestung + (LUFT_FLUEGEL if el.bruestung > 0 else 0.0)
-        netze.append(Koerper3D("prisma", profil=quad, z0=z0, hoehe=hz - (LUFT_FLUEGEL if el.bruestung > 0 else 0.0)).netz())
+        hh = hz - (LUFT_FLUEGEL if el.bruestung > 0 else 0.0)
+        for quad in _fluegel_quads(el, pt, q, ol, orr, h, d):
+            netze.append(Koerper3D("prisma", profil=quad, z0=z0, hoehe=hh).netz())
     el._netz3d = (sig, netze)
     return netze
+
+
+def _fluegel_quads(el, pt, qm, ol, orr, h, d):
+    """Plan outlines of the leaves for the 3D view. Windows and the roller shutter: one closed
+    pane. Doors: the leaves are shown OPEN (90 degrees, towards the swing side, like the arc in
+    the plan) so that direction and space needed can be judged; a sliding door is pushed aside
+    in front of the wall. pt(s, w) = point at s along the wall and w across it from the wall
+    middle (qm); h = half width, d = half thickness."""
+    if el.art != "tuer" or el.modell == "rolltor":
+        return [[pt(-h, -d), pt(h, -d), pt(h, d), pt(-h, d)]]
+    seite = -1.0 if el.umkehren else 1.0
+    flaeche = (ol if seite > 0 else -orr) - qm                   # wall face on the swing side (relative to qm)
+    if el.modell == "schiebe":
+        ri = 1.0 if el.spiegeln else -1.0
+        w0 = flaeche + seite * 25.0                              # a little in front of the wall face
+        w1 = w0 + seite * 2 * d
+        s0, s1 = -h + ri * 2 * h, h + ri * 2 * h
+        return [[pt(s0, w0), pt(s1, w0), pt(s1, w1), pt(s0, w1)]]
+
+    def offen(sh, richtung, b):
+        """Leaf hinged at sh, opened by 90 degrees to the swing side (its edge on the jamb)."""
+        b = max(1.0, b - LUFT_FLUEGEL)
+        t = 2 * d
+        ende = flaeche + seite * b                               # tip like the arc in the plan (from the wall face)
+        return [pt(sh, 0.0), pt(sh + richtung * t, 0.0),
+                pt(sh + richtung * t, ende), pt(sh, ende)]
+    H = el.breite / 2.0
+    if el.modell == "doppel":
+        return [offen(-H, 1, el.breite / 2.0), offen(H, -1, el.breite / 2.0)]
+    if el.modell == "doppel_ungleich":
+        gross = el.breite * el.anteil
+        klein = el.breite - gross
+        if el.spiegeln:
+            return [offen(H, -1, gross), offen(-H, 1, klein)]
+        return [offen(-H, 1, gross), offen(H, -1, klein)]
+    sh = H if el.spiegeln else -H
+    return [offen(sh, -1 if sh > 0 else 1, el.breite)]
 
 
 def dach_netze(el):

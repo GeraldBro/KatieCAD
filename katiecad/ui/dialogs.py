@@ -663,7 +663,8 @@ class OeffnungDialog(tk.Toplevel):
         self._modell_alt = m
         self.anteil_e.configure(state="normal" if m == "doppel_ungleich" else "disabled")
         self.spiegeln_cb.configure(
-            text=tr("dlg.wand.spiegeln_gross" if m == "doppel_ungleich" else "dlg.wand.spiegeln"),
+            text=tr("dlg.wand.spiegeln_gross" if m == "doppel_ungleich"
+                    else "dlg.wand.spiegeln_schiebe" if m == "schiebe" else "dlg.wand.spiegeln"),
             state="disabled" if m in ("doppel", "rolltor") else "normal")
         self.umkehren_cb.configure(state="disabled" if m == "rolltor" else "normal")
 
