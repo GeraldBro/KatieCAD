@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.3
+- Fix: **Joining a wall to an existing corner:** If the end of a wall lies at a corner of another wall (even a few millimetres off, or in line with one of its segments), it is now attached exactly to that corner point. Before, it could be pulled to a distant segment or not joined at all.
 - New: **Doors: sliding door, open doors in 3D, door frame in the plan.** New door model *Sliding door* (in the plan an arrow in the sliding direction, no arc; in 3D the leaf lies beside the opening in front of the wall). In the 3D view door leaves are now shown **open** (90 degrees towards the swing side, like the arc in the plan), double doors with both leaves, so direction and space needed can be judged; the roller shutter stays closed. Every door shows **dashed lines** across the opening on both wall faces in the plan (the door frame). The icon of the "Door in wall" tool now shows the plan (two wall pieces, open leaf, arc).
 - Changed: **icon of the Junction tool** in the Electrical bar now shows the connection as it is drawn (a line with a branching connection) instead of a cross with a dot, which could be mistaken for a crosshair.
 - Fix: **Ctrl shortcuts (Ctrl+C, Ctrl+V, Ctrl+X and others) on Windows:** if the system reports the control character instead of the letter for Ctrl+letter, the shortcut was not recognised. The letter is now taken from the key itself. With the environment variable `KATIECAD_TASTENLOG=1` the program prints every key press to the terminal (for troubleshooting).

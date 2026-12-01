@@ -2438,6 +2438,28 @@ def _wand_t_anschluss(x, y):
         return None
     best = None
     schon = None
+    # an end that lies at a corner (inner vertex) of y is joined to exactly that vertex: the
+    # extension of the end often runs parallel to one of the two segments and past the end of the
+    # other one, so the intersection search below would miss the corner and pick a far away
+    # segment instead
+    tol = max(x.dicke, y.dicke)
+    n_y = len(y.punkte)
+    ecke = None
+    for k in range(n_y):
+        if not y.geschlossen and k in (0, n_y - 1):
+            continue                                  # real ends: the corner join handles them
+        va = y.punkte[k - 1]
+        vb = y.punkte[(k + 1) % n_y]
+        if (math.hypot(y.punkte[k][0] - va[0], y.punkte[k][1] - va[1]) < tol
+                or math.hypot(y.punkte[k][0] - vb[0], y.punkte[k][1] - vb[1]) < tol):
+            continue                                  # tiny segments: no real corner
+        for idx in (0, -1):
+            e = x.punkte[idx]
+            d = math.hypot(y.punkte[k][0] - e[0], y.punkte[k][1] - e[1])
+            if d <= tol and (ecke is None or d < ecke[0]):
+                ecke = (d, idx, tuple(y.punkte[k]))
+    if ecke is not None:
+        return {"modus": "t", "wand": x, "index": ecke[1], "punkt": ecke[2]}
     for idx in (0, -1):
         e = x.punkte[idx]
         v = x.punkte[1] if idx == 0 else x.punkte[-2]
