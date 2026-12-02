@@ -68,6 +68,7 @@ Nächstes erwartet. **ESC** bricht den aktuellen Vorgang ab.
 | F7 | Raster anzeigen |
 | F8 | Ortho (nur waagerecht / senkrecht) |
 | F9 | Rasterfang |
+| F11 | Vollbild an / aus (auch Ansicht › Vollbild): ohne Titelleiste und ohne Taskleiste |
 
 **Eingabezeile.** Du kannst Koordinaten als `x,y` eingeben und Befehle tippen,
 zum Beispiel `L` (Linie), `K` (Kreis), `REC` (Rechteck), `T` (Text),
@@ -439,6 +440,7 @@ unverändert.
 | F2 | Blatt-Eigenschaften (Name, Einbauort) |
 | F3 / F7 / F8 / F9 | Objektfang / Raster anzeigen / Ortho / Rasterfang |
 | F4 | Seitenleiste ein-/ausblenden |
+| F11 | Vollbild an / aus |
 | Strg+B | Block/Gerät einfügen (Blockauswahl) öffnen |
 | Strg+F | Suchen und Ersetzen |
 | G | Alles anzeigen (Zoom Grenzen) |

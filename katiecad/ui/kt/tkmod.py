@@ -1395,7 +1395,20 @@ class Wm:
             self._kt_attribute[str(k).lstrip("-")] = v
             if str(k).lstrip("-") == "topmost" and v:
                 self.lift()
+            if str(k).lstrip("-") == "fullscreen" and self is _base.ROOT[0]:
+                self._kt_vollbild_setzen(bool(v))
         return ""
+
+    def _kt_vollbild_setzen(self, an):
+        """wm attributes -fullscreen: the own title bar takes care of it (Windows / X11: borderless
+        over the whole monitor); with the system title bar the SDL full screen is used."""
+        try:
+            if self._kt_leiste is not None:
+                self._kt_leiste.vollbild(an)
+            else:
+                Window.fullscreen = "auto" if an else False
+        except Exception:
+            pass
 
     wm_attributes = attributes
 

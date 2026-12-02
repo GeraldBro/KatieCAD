@@ -151,6 +151,51 @@ def _fenster_rechteck(neu=None):
         return None
 
 
+def _monitor_voll():
+    """Rectangle (left, top, right, bottom) of the WHOLE monitor the window is on (with task bar
+    and so on): Windows via the monitor info, X11 via xrandr. None elsewhere (Wayland, macOS)."""
+    rect = _fenster_rechteck()
+    if rect is None:
+        return None
+    cx, cy = (rect[0] + rect[2]) / 2.0, (rect[1] + rect[3]) / 2.0
+    if sys.platform.startswith("win"):
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.windll.user32
+            hwnd = Window.get_window_info().window
+
+            class _MI(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                            ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+            u.MonitorFromWindow.restype = wintypes.HANDLE
+            hm = u.MonitorFromWindow(hwnd, 2)                      # MONITOR_DEFAULTTONEAREST
+            mi = _MI()
+            mi.cbSize = ctypes.sizeof(_MI)
+            if hm and u.GetMonitorInfoW(hm, ctypes.byref(mi)):
+                r = mi.rcMonitor
+                return r.left, r.top, r.right, r.bottom
+        except Exception:
+            return None
+        return None
+    if _x11():
+        try:
+            for m in monitore():
+                if m[0] <= cx < m[2] and m[1] <= cy < m[3]:
+                    return tuple(m)
+        except Exception:
+            pass
+    return None
+
+
+def _monitor_voll_aktiv(win):
+    """True while the SDL full screen mode of Kivy is on (not our borderless variant)."""
+    try:
+        return win.fullscreen in (True, "auto", "1", 1)
+    except Exception:
+        return False
+
+
 def _heller(f, faktor):
     return tuple(min(1.0, c * faktor) for c in f[:3]) + (1.0,)
 
@@ -164,6 +209,9 @@ class Titelleiste(Widget):
         self.gedrueckt = None
         self.aktiv = True
         self.maximiert = False
+        self.versteckt = False         # full screen: no title bar
+        self.voll = False
+        self._voll_vorher = None       # (rect, maximised) before the full screen
         self.gespannt = False          # spread over all monitors
         self._vorher = None            # (left, top, width, height, maximised) before that
         self._g = InstructionGroup()
@@ -184,6 +232,8 @@ class Titelleiste(Widget):
         return k
 
     def knopf_bei(self, x, y):
+        if self.versteckt:
+            return None
         y -= self.root_tk._kt_rand[1]
         if y < 0 or y >= HOEHE:
             return None
@@ -195,6 +245,8 @@ class Titelleiste(Widget):
     def in_drag_area(self, x, y):
         """Called by Kivy/SDL for the system hit test (Kivy coordinates, y from the bottom):
         True = this point moves the window (the bar outside of our buttons)."""
+        if self.versteckt:
+            return False
         ty = self.root_tk._kt_fenster_h - y
         return 0 <= ty - self.root_tk._kt_rand[1] < HOEHE and self.knopf_bei(x, ty) is None
 
@@ -248,6 +300,61 @@ class Titelleiste(Widget):
                 self.root_tk._kt_k_schliessen()     # asks about unsaved changes like Alt+F4
         except Exception:
             pass
+
+    def _bar_zeigen(self, an):
+        """Full screen: bar and its space off / on; the content area grows to the whole window."""
+        self.versteckt = not an
+        self.root_tk._kt_titel_h = HOEHE if an else 0
+        if not an:
+            self.root_tk._kt_rand = (0, 0, 0, 0)
+        self.zeichnen()
+        try:
+            self.root_tk._kt_k_groesse(Window, self.root_tk._kt_fenster_w,
+                                       self.root_tk._kt_fenster_h, erzwingen=True)
+        except Exception:
+            pass
+
+    def vollbild(self, an):
+        """Full screen on / off. Windows and X11: the borderless window is spread over the whole
+        monitor (also over the task bar); elsewhere (Wayland, macOS) the SDL full screen. The
+        title bar disappears and comes back; the earlier window state is restored."""
+        from kivy.clock import Clock
+        an = bool(an)
+        if an == self.voll:
+            return
+        if an:
+            if self.gespannt:                      # spread over all monitors: first back
+                self.alle_umschalten()
+            rect = _monitor_voll()
+            self._voll_vorher = (_fenster_rechteck(), self.maximiert)
+            self.voll = True
+            if rect is not None:
+                def jetzt(_dt=None):
+                    self._bar_zeigen(False)
+                    _fenster_rechteck(rect)
+                    self._bar_zeigen(False)
+                if self.maximiert:
+                    Window.restore()
+                    Clock.schedule_once(jetzt, 0.1)
+                else:
+                    jetzt()
+            else:
+                self._bar_zeigen(False)
+                Window.fullscreen = "auto"
+            return
+        self.voll = False
+        rect, maxi = self._voll_vorher or (None, False)
+        self._voll_vorher = None
+        if _monitor_voll_aktiv(Window):
+            Window.fullscreen = False
+
+        def zurueck(_dt=None):
+            self._bar_zeigen(True)
+            if rect is not None:
+                _fenster_rechteck(rect)
+            if maxi:
+                Clock.schedule_once(lambda dt: Window.maximize(), 0.05)
+        Clock.schedule_once(zurueck, 0.05)
 
     def alle_umschalten(self):
         """Spreads the window over all monitors / restores the size it had before."""
@@ -322,6 +429,10 @@ class Titelleiste(Widget):
         / Linux: symbol and title left, buttons right. When maximised Windows puts the window
         frame partly off screen - the bar is drawn below that strip (`_kt_rand`).
         """
+        if self.versteckt:                               # full screen: nothing to draw
+            self._g.clear()
+            self.size = (1, 1)
+            return
         W, H = int(self.root_tk._kt_fenster_w), int(self.root_tk._kt_fenster_h)   # (Kivy lags)
         l, t, r, _b = self.root_tk._kt_rand
         H -= t                                           # maximised: frame strip above the bar

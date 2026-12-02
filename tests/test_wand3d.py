@@ -76,6 +76,23 @@ check(zmax(S.virtuelle_netze(W)[0]) == 3000 or max(zmax(x) for x in S.virtuelle_
 
 for sp in ("de", "en", "es", "fr"):
     check(i18n.TEXTE[sp].get("dlg.wand.hoehe"), "i18n " + sp)
+# Vollbild (F11): schaltet "-fullscreen" am Hauptfenster um und meldet es in der Statuszeile
+class _FakeRoot:
+    def __init__(self): self.at = {}
+    def attributes(self, k, v): self.at[k] = v
+class _FakeStatus:
+    def __init__(self): self.t = ""
+    def set(self, t): self.t = t
+import katiecad.ui.app as _AV
+_ca = _AV.CadApp.__new__(_AV.CadApp)
+_ca.root = _FakeRoot(); _ca.status = _FakeStatus()
+_ca.vollbild_umschalten()
+check(_ca.root.at.get("-fullscreen") is True and _ca.status.t, "Vollbild an")
+_ca.vollbild_umschalten()
+check(_ca.root.at.get("-fullscreen") is False, "Vollbild aus")
+for _l in ("de", "en", "es", "fr"):
+    check(i18n.TEXTE[_l].get("menu.ansicht.vollbild") and i18n.TEXTE[_l].get("msg.vollbild_an"), "i18n Vollbild " + _l)
+
 print("test_wand3d OK", ok)
 # snap: wall centre line + corners also in 3D (join walls); long meshes must not collapse to cap centres
 _W2 = core.Wand([(0, 0), (4000, 0), (4000, 3000)], dicke=240)

@@ -1496,6 +1496,8 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         m_tb.add_command(label=tr("menu.ansicht.tb_alle"), command=self.toolbar_alle_einblenden)
         m_tb.add_command(label=tr("menu.ansicht.tb_standard"), command=self.toolbar_standard)
         m_ansicht.add_cascade(label=tr("menu.ansicht.tb"), menu=m_tb)
+        m_ansicht.add_command(label=tr("menu.ansicht.vollbild"), command=self.vollbild_umschalten,
+                              accelerator="F11")
         m_ansicht.add_command(label=tr("menu.ansicht.etage") + "...", command=self.etage_dialog)
         m_ansicht.add_command(label=tr("menu.ansicht.zoom_grenzen"),
                               command=self.zoom_grenzen)
@@ -2924,6 +2926,7 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         c.bind("<Button-5>", lambda e: self._zoom_auf_maus(e, 0.9))
         c.bind("<Configure>", lambda e: self._zeichne_raster())
         c.bind("<Leave>", lambda e: self._snap_marker_loeschen())
+        self.root.bind("<F11>", lambda e: (self.vollbild_umschalten(), "break")[1])
         self.root.bind("<F3>", lambda e: self.osnap.set(not self.osnap.get()))
         self.root.bind("<F7>", lambda e: (self.raster_sichtbar.set(
             not self.raster_sichtbar.get()), self._zeichne_raster()))
@@ -5743,6 +5746,17 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
     def _etagen_vorhanden(self):
         return sorted({el.etage for el in self._ctx_liste()
                        if isinstance(el, (Wand, Oeffnung, Decke, Treppe))})
+
+    def vollbild_umschalten(self):
+        """F11 / View > Full screen: on and off. Without title bar and task bar; F11 again (or
+        View > Full screen) goes back."""
+        an = not getattr(self, "_vollbild", False)
+        try:
+            self.root.attributes("-fullscreen", an)
+        except Exception:
+            return
+        self._vollbild = an
+        self.status.set(tr("msg.vollbild_an") if an else tr("msg.vollbild_aus"))
 
     def etage_dialog(self):
         """View > Storey...: window to choose "All" or one of the existing storeys."""

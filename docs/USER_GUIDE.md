@@ -68,6 +68,7 @@ The hint in the status bar always tells you what the active tool expects next.
 | F7 | Show grid |
 | F8 | Ortho (horizontal / vertical only) |
 | F9 | Grid snap |
+| F11 | Full screen on / off (also View > Full screen): no title bar and no task bar |
 
 **Input line.** You can enter coordinates as `x,y` and type commands, for example
 `L` (line), `K` (circle), `REC` (rectangle), `T` (text), `M` (move), `KO` or `CO`
@@ -431,6 +432,7 @@ changes in them are lost; your drawing sheets stay untouched.
 | F2 | Sheet properties (name, installation location) |
 | F3 / F7 / F8 / F9 | Object snap / show grid / ortho / grid snap |
 | F4 | Show / hide side bar |
+| F11 | Full screen on / off |
 | Ctrl+B | Insert block/device (block selection) |
 | Ctrl+F | Find and replace |
 | G | Show everything (zoom extents) |
