@@ -70,7 +70,7 @@ The hint in the status bar always tells you what the active tool expects next.
 | F9 | Grid snap |
 | F11 | Full screen on / off (also View > Full screen): no title bar and no task bar |
 
-**Interface size (4K / high-resolution screens).** If everything looks too small on a 4K monitor, set **View > Interface size** to 100 - 300 % (e.g. 150 % or 200 %). This enlarges the whole program - menus, toolbars, dialogs, texts, drawing area - and applies **after a restart**. Alternatively use the environment variable `KATIECAD_UI_SKALA` (e.g. `150`); it takes precedence. The setting is kept in the configuration file (`ui_skala`). At 100 % nothing changes.
+**Interface size (4K / high-resolution screens).** If everything looks too small on a 4K monitor, set **Settings > Interface size** to 100 - 300 % (e.g. 150 % or 200 %). This enlarges the whole program - menus, toolbars, dialogs, texts, drawing area - and applies **after a restart**. Alternatively use the environment variable `KATIECAD_UI_SKALA` (e.g. `150`); it takes precedence. The setting is kept in the configuration file (`ui_skala`). At 100 % nothing changes.
 
 **Input line.** You can enter coordinates as `x,y` and type commands, for example
 `L` (line), `K` (circle), `REC` (rectangle), `T` (text), `M` (move), `KO` or `CO`

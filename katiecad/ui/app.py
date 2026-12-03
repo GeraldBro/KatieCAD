@@ -1496,12 +1496,6 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         m_ansicht.add_cascade(label=tr("menu.ansicht.tb"), menu=m_tb)
         m_ansicht.add_command(label=tr("menu.ansicht.vollbild"), command=self.vollbild_umschalten,
                               accelerator="F11")
-        m_uiskala = tk.Menu(m_ansicht, tearoff=0)
-        self._ui_skala_var = tk.StringVar(value=str(self._ui_skala_prozent()))
-        for _p in (100, 125, 150, 175, 200, 250, 300):
-            m_uiskala.add_radiobutton(label=f"{_p} %", value=str(_p), variable=self._ui_skala_var,
-                                      command=self.ui_skala_setzen)
-        m_ansicht.add_cascade(label=tr("menu.ansicht.uiskala"), menu=m_uiskala)
         m_ansicht.add_command(label=tr("menu.ansicht.etage") + "...", command=self.etage_dialog)
         m_ansicht.add_command(label=tr("menu.ansicht.zoom_grenzen"),
                               command=self.zoom_grenzen)
@@ -1652,6 +1646,14 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             m_dxfiso.add_radiobutton(label=tr("menu.einst.dxfiso." + _w), value=_w,
                                      variable=self.dxf_iso_var, command=self._dxf_iso_gesetzt)
         m_einst.add_cascade(label=tr("menu.einst.dxfiso"), menu=m_dxfiso)
+        m_uiskala = tk.Menu(m_einst, tearoff=0, bg=FARBEN["bg_mittel"], fg=FARBEN["cyan"],
+                            activebackground=FARBEN["cyan"],
+                            activeforeground=FARBEN["bg_dunkel"])
+        self._ui_skala_var = tk.StringVar(value=str(self._ui_skala_prozent()))
+        for _p in (100, 125, 150, 175, 200, 250, 300):
+            m_uiskala.add_radiobutton(label=f"{_p} %", value=str(_p), variable=self._ui_skala_var,
+                                      command=self.ui_skala_setzen)
+        m_einst.add_cascade(label=tr("menu.ansicht.uiskala"), menu=m_uiskala)
         m_einst.add_checkbutton(label=tr("menu.einst.leistung"), variable=self.leistung_var,
                                 command=self.redraw)
         menubar.add_cascade(label=tr("menu.einstellungen"), menu=m_einst)
