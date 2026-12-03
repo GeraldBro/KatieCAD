@@ -1498,6 +1498,12 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         m_ansicht.add_cascade(label=tr("menu.ansicht.tb"), menu=m_tb)
         m_ansicht.add_command(label=tr("menu.ansicht.vollbild"), command=self.vollbild_umschalten,
                               accelerator="F11")
+        m_uiskala = tk.Menu(m_ansicht, tearoff=0)
+        self._ui_skala_var = tk.StringVar(value=str(self._ui_skala_prozent()))
+        for _p in (100, 125, 150, 175, 200, 250, 300):
+            m_uiskala.add_radiobutton(label=f"{_p} %", value=str(_p), variable=self._ui_skala_var,
+                                      command=self.ui_skala_setzen)
+        m_ansicht.add_cascade(label=tr("menu.ansicht.uiskala"), menu=m_uiskala)
         m_ansicht.add_command(label=tr("menu.ansicht.etage") + "...", command=self.etage_dialog)
         m_ansicht.add_command(label=tr("menu.ansicht.zoom_grenzen"),
                               command=self.zoom_grenzen)
@@ -5746,6 +5752,31 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
     def _etagen_vorhanden(self):
         return sorted({el.etage for el in self._ctx_liste()
                        if isinstance(el, (Wand, Oeffnung, Decke, Treppe))})
+
+    def _ui_skala_prozent(self):
+        """Saved zoom of the interface in percent (100 = off)."""
+        try:
+            roh = os.environ.get("KATIECAD_UI_SKALA", "").strip() or \
+                str(lade_konfiguration().get("ui_skala", "") or "100")
+            v = float(roh.replace("%", "").replace(",", "."))
+            if v < 10:
+                v *= 100
+            return int(min(300, max(100, round(v))))
+        except (ValueError, TypeError):
+            return 100
+
+    def ui_skala_setzen(self):
+        """View > Interface size: saves the zoom of the whole interface (100 ... 300 %). It
+        takes effect at the next start of the program."""
+        p = int(self._ui_skala_var.get())
+        daten = lade_konfiguration()
+        daten["ui_skala"] = p
+        speichere_konfiguration(daten)
+        self.status.set(tr("msg.ui_skala").replace("{p}", str(p)))
+        try:
+            messagebox.showinfo(tr("menu.ansicht.uiskala"), tr("msg.ui_skala").replace("{p}", str(p)))
+        except Exception:
+            pass
 
     def vollbild_umschalten(self):
         """F11 / View > Full screen: on and off. Without title bar and task bar; F11 again (or

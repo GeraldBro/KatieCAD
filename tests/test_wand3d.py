@@ -422,4 +422,48 @@ _ap._etage_filter = None
 for sp in ("de", "en", "es", "fr"):
     for k in ("menu.ansicht.etage", "menu.ansicht.etage_gesamt", "menu.ansicht.etage_n", "dlg.etage_ansicht.leer", "msg.etage.alle", "msg.etage.nur"):
         check(i18n.TEXTE[sp].get(k), f"i18n {k} {sp}")
+# --- UI zoom (HiDPI): factor, conversion, icons drawn zoomed, menu texts ---
+import importlib.util
+_sp = importlib.util.spec_from_file_location(
+    "_kt_base_test", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                  "katiecad", "ui", "kt", "_base.py"))
+_kb = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_kb)
+_alt = os.environ.get("KATIECAD_UI_SKALA")
+for _roh, _soll in (("150", 1.5), ("1,25", 1.25), ("200 %", 2.0), ("2", 2.0), ("50", 1.0),
+                    ("9000", 3.0), ("quatsch", 1.0), ("", None)):
+    os.environ["KATIECAD_UI_SKALA"] = _roh
+    _w = _kb.ui_skala_lesen()
+    if _soll is not None:
+        check(abs(_w - _soll) < 1e-9, f"UI-Skala {_roh!r} -> {_soll}")
+    check(1.0 <= _w <= 3.0, "UI-Skala im Bereich")
+os.environ["KATIECAD_UI_SKALA"] = "150"
+_kb._ui[0] = None
+check(_kb.ui_skala() == 1.5 and _kb.logisch(300) == 200 and _kb.geraet(100) == 150, "logisch/geraet")
+_kb._ui[0] = 1.0
+check(_kb.logisch(37) == 37 and _kb.geraet(37) == 37, "ohne Zoom unveraendert (exakt)")
+if _alt is None:
+    os.environ.pop("KATIECAD_UI_SKALA", None)
+else:
+    os.environ["KATIECAD_UI_SKALA"] = _alt
+from katiecad.ui import icons as _ic
+if _ic.PIL_OK:
+    from PIL import Image as _PI
+    import io as _io
+    _k = type(sys)("katiecad.ui.kt._base"); _k.ui_skala = lambda: 2.0
+    _vor = sys.modules.get("katiecad.ui.kt._base")
+    sys.modules["katiecad.ui.kt._base"] = _k
+    try:
+        _b = _PI.open(_io.BytesIO(_ic.icon_png("linie", "#000000")))
+        check(_b.size == (52, 52) and _b.info.get("katiecad_skala") == "2.0", "Icon doppelt gross + Marke")
+    finally:
+        if _vor is None:
+            del sys.modules["katiecad.ui.kt._base"]
+        else:
+            sys.modules["katiecad.ui.kt._base"] = _vor
+    _b = _PI.open(_io.BytesIO(_ic.icon_png("linie", "#000000")))
+    check(_b.size == (26, 26) and "katiecad_skala" not in _b.info, "Icon ohne Zoom unveraendert")
+for _sp_ in ("de", "en", "es", "fr"):
+    check(i18n.TEXTE[_sp_].get("menu.ansicht.uiskala") and "{p}" in i18n.TEXTE[_sp_].get("msg.ui_skala", ""),
+          f"i18n UI-Skala {_sp_}")
+
 print("test_wand3d Etagenansicht OK", ok)

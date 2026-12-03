@@ -5,6 +5,49 @@ katiecad/ui/kt/_base.py - shared state of the Kivy layer (BSD-3-Clause).
 
 ROOT = [None]            # the tk.Tk instance
 _skal = [None]
+_ui = [None]
+
+UI_SKALA_STUFEN = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
+
+
+def ui_skala_lesen():
+    """Wished zoom of the whole interface: KATIECAD_UI_SKALA (e.g. 1.5 or 150 %) or the saved
+    setting `ui_skala` of the configuration file; 1.0 = off. Limited to 1 ... 3."""
+    import os
+    roh = os.environ.get("KATIECAD_UI_SKALA", "").strip()
+    if not roh:
+        try:
+            from katiecad.common import config
+            roh = str(config.lade_konfiguration().get("ui_skala", "") or "")
+        except Exception:
+            roh = ""
+    try:
+        v = float(roh.replace("%", "").replace(",", ".")) if roh else 1.0
+    except ValueError:
+        return 1.0
+    if v >= 10:                                  # "150" = 150 %
+        v /= 100.0
+    return min(3.0, max(1.0, round(v * 100) / 100.0))
+
+
+def ui_skala():
+    """Zoom factor of the interface (1.0 = unchanged). All sizes of the program stay in "logical
+    pixels", the Kivy window is drawn and read with this factor on top (tkmod)."""
+    if _ui[0] is None:
+        _ui[0] = ui_skala_lesen()
+    return _ui[0]
+
+
+def logisch(v):
+    """Device pixels -> logical pixels (unchanged without zoom)."""
+    f = ui_skala()
+    return v if f == 1.0 else v / f
+
+
+def geraet(v):
+    """Logical pixels -> device pixels (unchanged without zoom)."""
+    f = ui_skala()
+    return v if f == 1.0 else v * f
 
 
 def skalierung():
@@ -17,6 +60,8 @@ def skalierung():
         except Exception:
             pass
         dpi = max(dpi, 96.0)         # macOS reports 72 dpi (points): text would be 25 % too small
+        if ui_skala() != 1.0:
+            dpi = 96.0               # zoom set: logical pixels (the zoom is applied on top)
         faktor = 1.0
         try:                       # manual correction, e.g. KATIECAD_SKALIERUNG=1.25 (0.5 ... 3)
             import os

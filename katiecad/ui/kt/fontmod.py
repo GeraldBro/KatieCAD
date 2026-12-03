@@ -557,22 +557,52 @@ def text_textur(text, spec):
     k = schluessel(spec)
     t = _tex_cache.get((text, k))
     if t is None:
+        f = _zoom()
+        # UI zoom: the text is rendered in the zoomed size (sharp), but counts in logical pixels
+        ks = k if f == 1.0 else (k[0], max(1, int(round(k[1] * f)))) + tuple(k[2:])
         try:
-            laeufe = None if _gdi() else _laeufe(text, k)
+            laeufe = None if _gdi() else _laeufe(text, ks)
             if laeufe is None:
-                t = _gdi_textur(text, k)
+                t = _gdi_textur(text, ks)
             elif len(laeufe) == 1:
                 lb = _label(text, laeufe[0][1])
                 lb.refresh()
                 t = lb.texture
             else:
                 t = _zusammensetzen(laeufe)
+            if t is not None and f != 1.0:
+                t = _SkTextur(t, f)
         except Exception:
             t = None
         if len(_tex_cache) > 6000:
             _tex_cache.clear()
         _tex_cache[(text, k)] = t
     return t
+
+
+def _zoom():
+    from katiecad.ui.kt import _base
+    return _base.ui_skala()
+
+
+class _SkTextur:
+    """Text texture rendered in the zoomed size: `size` and get_region() count in logical pixels
+    like an unzoomed texture, so the drawing code does not have to know about the zoom."""
+    __slots__ = ("tex", "f", "size")
+
+    def __init__(self, tex, f):
+        self.tex = tex
+        self.f = f
+        self.size = (tex.size[0] / f, tex.size[1] / f)
+
+    @property
+    def tex_coords(self):
+        return self.tex.tex_coords
+
+    def get_region(self, x, y, w, h):
+        f = self.f
+        return _SkTextur(self.tex.get_region(int(round(x * f)), int(round(y * f)),
+                                             max(1, int(round(w * f))), max(1, int(round(h * f)))), f)
 
 
 _fbos = []
@@ -606,6 +636,8 @@ def _blend_zurueck(_instr=None):
 def text_zeichnen(g, tex, farbe, pos, size, tex_coords=None):
     """Adds the instructions that draw text texture `tex` in colour `farbe` to group g."""
     from kivy.graphics import Color, Rectangle, Callback
+    if isinstance(tex, _SkTextur):
+        tex = tex.tex
     kw = {"texture": tex, "pos": pos, "size": size}
     if tex_coords is not None:
         kw["tex_coords"] = tex_coords

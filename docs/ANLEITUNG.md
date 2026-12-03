@@ -70,6 +70,8 @@ Nächstes erwartet. **ESC** bricht den aktuellen Vorgang ab.
 | F9 | Rasterfang |
 | F11 | Vollbild an / aus (auch Ansicht › Vollbild): ohne Titelleiste und ohne Taskleiste |
 
+**Oberflächengröße (4K / hochauflösende Bildschirme).** Wirkt auf einem 4K-Monitor alles zu klein, stellst du unter **Ansicht › Oberflächengröße** 100 bis 300 % ein (z. B. 150 % oder 200 %). Das vergrößert das ganze Programm – Menüs, Symbolleisten, Dialoge, Texte, Zeichenfläche – und gilt **nach einem Neustart**. Alternativ per Umgebungsvariable `KATIECAD_UI_SKALA` (z. B. `150`); sie hat Vorrang. Die Einstellung steht in der Konfigurationsdatei (`ui_skala`). Bei 100 % ändert sich nichts.
+
 **Eingabezeile.** Du kannst Koordinaten als `x,y` eingeben und Befehle tippen,
 zum Beispiel `L` (Linie), `K` (Kreis), `REC` (Rechteck), `T` (Text),
 `M` (Verschieben), `KO` (Kopieren), `RO` (Drehen), `AR` (Reihe), `STR` (Strecken),

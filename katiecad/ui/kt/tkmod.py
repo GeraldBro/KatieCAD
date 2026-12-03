@@ -573,10 +573,10 @@ class Misc:
         return True
 
     def winfo_screenwidth(self):
-        return int(Window.width)
+        return int(_base.logisch(Window.width))
 
     def winfo_screenheight(self):
-        return int(Window.height)
+        return int(_base.logisch(Window.height))
 
     def winfo_vrootx(self):
         return 0
@@ -585,10 +585,10 @@ class Misc:
         return 0
 
     def winfo_vrootwidth(self):
-        return int(Window.width)
+        return int(_base.logisch(Window.width))
 
     def winfo_vrootheight(self):
-        return int(Window.height)
+        return int(_base.logisch(Window.height))
 
     def winfo_pointerxy(self):
         return self._kt_root_._kt_maus_tk()
@@ -1113,6 +1113,24 @@ class Misc:
         fontmod.text_zeichnen(g, tex, farbe, (int(kx + x), int(ky + self._kt_h - y - th)), (tw, th))
 
 
+def _ui_zoom_einrichten():
+    """Zoom of the whole interface: everything Kivy draws in the window goes through one scale
+    matrix; mouse positions and window sizes are converted (_base.logisch / geraet). Nothing is
+    added without zoom, the program then runs exactly as before."""
+    f = _base.ui_skala()
+    if f == 1.0 or getattr(Window, "_kt_zoom_aktiv", False):
+        return
+    try:
+        Window.canvas.before.add(PushMatrix())
+        from kivy.graphics import Scale as _KScale
+        Window.canvas.before.add(_KScale(f, f, 1))
+        Window.canvas.after.add(PopMatrix())
+        Window._kt_zoom_aktiv = True
+    except Exception as e:
+        print(f"[KatieCAD] Oberflaechen-Zoom nicht moeglich: {e!r}")
+        _base._ui[0] = 1.0
+
+
 def _fh():
     """Height of the window as the layout knows it (Kivy's Window.height lags behind a
     size set by the program)."""
@@ -1524,16 +1542,20 @@ class Tk(Wm, Misc, GeometrieMixin):
         self._kt_lebt = True
         self._kt_titel_h = 0                # own title bar of the main window (titelleiste.py)
         self._kt_leiste = None
-        self._kt_fenster_w = int(Window.width)
-        self._kt_fenster_h = int(Window.height)
+        # zoom of the whole interface (KATIECAD_UI_SKALA / setting): the program rechnet in
+        # "logical pixels", the window is drawn with this factor on top (see _ui_zoom_einrichten)
+        lw, lh = int(_base.logisch(Window.width)), int(_base.logisch(Window.height))
+        self._kt_fenster_w = lw
+        self._kt_fenster_h = lh
         self._kt_rand = (0, 0, 0, 0)        # maximised with own title bar: off-screen frame
-        self._kt_w, self._kt_h = int(Window.width), int(Window.height)
+        self._kt_w, self._kt_h = lw, lh
         # Kivy: our root surface + one layer for the Toplevels above it
-        self._kt_ebene = _Flaeche(size_hint=(None, None), size=Window.size, pos=(0, 0))
+        self._kt_ebene = _Flaeche(size_hint=(None, None), size=(lw, lh), pos=(0, 0))
         Window.add_widget(self._kt_k)
         Window.add_widget(self._kt_ebene)
         self._kt_k.pos = (0, 0)
-        self._kt_k.size = Window.size
+        self._kt_k.size = (lw, lh)
+        _ui_zoom_einrichten()
         self._kt_eltern_k = Window
         self._kt_trigger_layout = Clock.create_trigger(self._kt_layout_tick, -1)
         self._kt_trigger_zeichnen = Clock.create_trigger(self._kt_zeichnen_tick, -1)
@@ -1542,11 +1564,11 @@ class Tk(Wm, Misc, GeometrieMixin):
         Window.bind(on_mouse_down=self._kt_k_maus_runter, on_mouse_up=self._kt_k_maus_hoch,
                     on_mouse_move=self._kt_k_maus_zug, mouse_pos=self._kt_k_maus_pos,
                     on_key_down=self._kt_k_taste_runter, on_key_up=self._kt_k_taste_hoch,
-                    on_textinput=self._kt_k_text, on_resize=self._kt_k_groesse,
+                    on_textinput=self._kt_k_text, on_resize=self._kt_k_geraete_groesse,
                     on_request_close=self._kt_k_schliessen, focus=self._kt_k_fenster_fokus,
                     on_cursor_leave=self._kt_k_maus_raus)
         # a size set by the program reaches us as a property change, not always as on_resize
-        Window.bind(size=lambda _w, gr: self._kt_k_groesse(Window, gr[0], gr[1]))
+        Window.bind(size=lambda _w, gr: self._kt_k_geraete_groesse(Window, gr[0], gr[1]))
         # file handed over by the system (macOS: double click / "Open with" arrives as a drop event)
         self._kt_offene_dateien = []
         try:
@@ -1608,9 +1630,10 @@ class Tk(Wm, Misc, GeometrieMixin):
             w, h = self._kt_geo_gesetzt
             h += self._kt_titel_h             # geometry() means the content, as under Tk
             if self is _base.ROOT[0]:
-                w, h = _base.auf_bildschirm(w, h)       # macOS: never larger than the screen
+                gw, gh = _base.auf_bildschirm(_base.geraet(w), _base.geraet(h))  # macOS: not larger than the screen
+                w, h = _base.logisch(gw), _base.logisch(gh)
             try:
-                Window.size = (w, h)
+                Window.size = (int(round(_base.geraet(w))), int(round(_base.geraet(h))))
             except Exception:
                 pass
             self._kt_k_groesse(Window, w, h)
@@ -1625,7 +1648,8 @@ class Tk(Wm, Misc, GeometrieMixin):
             return self._kt_minsize
         self._kt_minsize = (max(1, int(width)), max(1, int(height or 1)))
         try:
-            Window.minimum_width, Window.minimum_height = self._kt_minsize
+            Window.minimum_width = int(round(_base.geraet(self._kt_minsize[0])))
+            Window.minimum_height = int(round(_base.geraet(self._kt_minsize[1])))
         except Exception:
             pass
 
@@ -1925,6 +1949,8 @@ class Tk(Wm, Misc, GeometrieMixin):
     # ---------------------------------------------------- hit test
     def _kt_maus_tk(self):
         mx, my = Window.mouse_pos
+        if _base.ui_skala() != 1.0:                     # device -> logical pixels
+            mx, my = _base.logisch(mx), _base.logisch(my)
         return int(mx), int(_fh() - 1 - my)
 
     def _kt_widget_bei(self, x, y, nur_grab=True):
@@ -2371,6 +2397,10 @@ class Tk(Wm, Misc, GeometrieMixin):
             f._kt_ereignis("FocusOut")
         else:
             f._kt_ereignis("FocusIn")
+
+    def _kt_k_geraete_groesse(self, win, w, h):
+        """Kivy: the window size (device pixels) changed -> logical size."""
+        self._kt_k_groesse(win, _base.logisch(w), _base.logisch(h))
 
     def _kt_k_groesse(self, _win, w, h, erzwingen=False):
         """Kivy: the window size changed. The Tk size of the main window is the window minus the
@@ -3183,6 +3213,7 @@ class PhotoImage(Image):
         self._kt_pil = None
         self._kt_tex = None
         self._kt_datei = None
+        png_info = {}
         from PIL import Image as _PI
         data = kw.get("data")
         datei = kw.get("file")
@@ -3194,13 +3225,21 @@ class PhotoImage(Image):
                 roh = base64.b64decode(roh, validate=False)
             except Exception:
                 pass
-            self._kt_pil = _PI.open(io.BytesIO(roh)).convert("RGBA")
+            roh_bild = _PI.open(io.BytesIO(roh))
+            png_info = dict(getattr(roh_bild, "info", {}) or {})
+            self._kt_pil = roh_bild.convert("RGBA")
         elif datei is not None:
             self._kt_datei = str(datei)
             self._kt_pil = _PI.open(self._kt_datei).convert("RGBA")
         else:
             w, h = int(kw.get("width", 1) or 1), int(kw.get("height", 1) or 1)
             self._kt_pil = _PI.new("RGBA", (w, h), (0, 0, 0, 0))
+        self._kt_sk = 1.0                    # UI zoom: PNG drawn zoomed (icons.icon_png)
+        if _base.ui_skala() != 1.0 and data is not None:
+            try:
+                self._kt_sk = max(1.0, float(png_info.get("katiecad_skala", 1.0)))
+            except Exception:
+                self._kt_sk = 1.0
         _BILDER[self.name] = self
 
     @classmethod
@@ -3208,6 +3247,7 @@ class PhotoImage(Image):
         p = cls.__new__(cls)
         _bild_zaehler[0] += 1
         p.name = f"pyimage{_bild_zaehler[0]}"
+        p._kt_sk = 1.0
         p._kt_pil = bild.convert("RGBA")
         p._kt_tex = None
         p._kt_datei = getattr(bild, "filename", None) or None
@@ -3218,10 +3258,12 @@ class PhotoImage(Image):
         return self.name
 
     def width(self):
-        return self._kt_pil.size[0]
+        w = self._kt_pil.size[0]
+        return int(round(w / self._kt_sk)) if self._kt_sk != 1.0 else w
 
     def height(self):
-        return self._kt_pil.size[1]
+        h = self._kt_pil.size[1]
+        return int(round(h / self._kt_sk)) if self._kt_sk != 1.0 else h
 
     def _kt_textur(self):
         if self._kt_tex is None:
@@ -3230,7 +3272,7 @@ class PhotoImage(Image):
             t = Texture.create(size=(w, h), colorfmt="rgba")
             t.blit_buffer(self._kt_pil.tobytes(), colorfmt="rgba", bufferfmt="ubyte")
             t.flip_vertical()
-            t.mag_filter = "nearest" if max(w, h) <= 64 else "linear"
+            t.mag_filter = "nearest" if max(w, h) <= 64 and _base.ui_skala() == 1.0 else "linear"
             self._kt_tex = t
         return self._kt_tex
 

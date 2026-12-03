@@ -151,6 +151,16 @@ def _fenster_rechteck(neu=None):
         return None
 
 
+def _base_logisch(v):
+    from katiecad.ui.kt import _base
+    return _base.logisch(v)
+
+
+def _base_ui_skala():
+    from katiecad.ui.kt import _base
+    return _base.ui_skala()
+
+
 def _monitor_voll():
     """Rectangle (left, top, right, bottom) of the WHOLE monitor the window is on (with task bar
     and so on): Windows via the monitor info, X11 via xrandr. None elsewhere (Wayland, macOS)."""
@@ -247,6 +257,7 @@ class Titelleiste(Widget):
         True = this point moves the window (the bar outside of our buttons)."""
         if self.versteckt:
             return False
+        x, y = _base_logisch(x), _base_logisch(y)          # SDL gives device pixels (UI zoom)
         ty = self.root_tk._kt_fenster_h - y
         return 0 <= ty - self.root_tk._kt_rand[1] < HOEHE and self.knopf_bei(x, ty) is None
 
@@ -274,8 +285,8 @@ class Titelleiste(Widget):
         dx, dy = x - self.mac_zug[0], y - self.mac_zug[1]
         if dx or dy:
             try:
-                Window.left += dx
-                Window.top += dy
+                Window.left += dx * _base_ui_skala()
+                Window.top += dy * _base_ui_skala()
             except Exception:
                 pass
         return True

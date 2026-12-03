@@ -10,6 +10,7 @@ Coordinates of the drawings: 0..100 (y downwards).
 
 import io
 import math
+import sys
 
 try:
     from PIL import Image, ImageDraw
@@ -330,11 +331,27 @@ def icon_png(name, farbe, groesse=26):
     without Pillow."""
     if not PIL_OK:
         return None
-    gross = groesse * SS
+    # UI zoom of the Kivy layer: draw the icon in the zoomed size (sharp); the PNG notes the
+    # factor, so the layer still counts it as `groesse` logical pixels
+    f = 1.0
+    kb = sys.modules.get("katiecad.ui.kt._base")
+    if kb is not None:
+        try:
+            f = float(kb.ui_skala())
+        except Exception:
+            f = 1.0
+    px = groesse if f == 1.0 else max(1, int(round(groesse * f)))
+    gross = px * SS
     img = Image.new("RGBA", (gross, gross), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     _zeichne(name, d, farbe, gross / 100.0)
-    img = img.resize((groesse, groesse), Image.LANCZOS)
+    img = img.resize((px, px), Image.LANCZOS)
     buf = io.BytesIO()
-    img.save(buf, "PNG")
+    if f == 1.0:
+        img.save(buf, "PNG")
+    else:
+        from PIL import PngImagePlugin
+        info = PngImagePlugin.PngInfo()
+        info.add_text("katiecad_skala", repr(f))
+        img.save(buf, "PNG", pnginfo=info)
     return buf.getvalue()

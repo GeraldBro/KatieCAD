@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.3
+- New: **Interface size for 4K screens:** View > Interface size (100-300 %) or the environment variable `KATIECAD_UI_SKALA` enlarges the whole program (menus, icons, dialogs, texts, drawing area, title bar); applies after a restart. Unchanged at 100 %.
 - New: **Full screen mode:** **F11** or View > Full screen switches the window to the whole screen (no title bar, no task bar), F11 again brings the window back (also one that was maximised before). On Windows and X11 the borderless window is spread over the whole current monitor, elsewhere (Wayland, macOS) the SDL full screen mode is used.
 - New: **Storey per viewport in the layout:** Every viewport has its own **Storey** field (viewport bar, viewport properties, View > Storey with an active viewport). "All" shows every storey, otherwise only the chosen one. Applies to 2D and 3D viewports, on screen, in print, PDF, DXF and DWG. So one drawing can have several layouts with different storeys. Old files: "All".
 - Fix: **3D: hidden-line view stays on while turning with the middle mouse button:** With bigger models (e.g. buildings) the view switched to wireframe while turning and zooming. Now a coarser (faster) hidden-line run is used while turning, the full one again after release; the wireframe only appears for very big models. The calculation itself is also about twice as fast for models with many bodies. With the environment variable `KATIECAD_3DLOG=1` the run times are printed to the console.
