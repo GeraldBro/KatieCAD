@@ -268,6 +268,11 @@ def _etage_aus(app, el):
     return etage_ausgeblendet(getattr(app, "_etage_filter", None), el)
 
 
+# cheap geometry types whose bounding box is checked when loading (see _dict_zu_element)
+_EINFACHE_TYPEN = frozenset((
+    "linie", "kreis", "bogen", "rechteck", "polylinie", "ellipse", "spline", "text", "wand",
+    "oeffnung", "kabelkanal", "raum", "decke", "treppe", "bemassung", "schraffur", "solid", "linien"))
+
 class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarDockMixin):
     def __init__(self, root):
         self.root = root
@@ -6657,9 +6662,24 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         self._dxf_bild_nr = getattr(self, "_dxf_bild_nr", 0) + 1
         basis = os.path.splitext(os.path.basename(ziel))[0]
         name = f"{basis}_bild{self._dxf_bild_nr}." + ("jpg" if el.format == "jpeg" else "png")
-        pfad = os.path.join(os.path.dirname(os.path.abspath(ziel)), name)
-        with open(pfad, "wb") as f:
-            f.write(base64.b64decode(el.daten))
+        roh = base64.b64decode(el.daten)
+        ordner = os.path.dirname(os.path.abspath(ziel))
+        pfad = os.path.join(ordner, name)
+        k = 1
+        while os.path.exists(pfad):               # never overwrite another file silently
+            try:
+                with open(pfad, "rb") as f:
+                    if f.read() == roh:               # same picture from an earlier export: reuse
+                        break
+            except OSError:
+                pass
+            k += 1
+            stamm, endung = os.path.splitext(name)
+            pfad = os.path.join(ordner, f"{stamm}_{k}{endung}")
+        name = os.path.basename(pfad)
+        if not os.path.exists(pfad):
+            with open(pfad, "wb") as f:
+                f.write(roh)
         d = msp.doc.add_image_def(filename=name, size_in_pixel=(el.pw, el.ph))
         msp.add_image(d, insert=(el.x, el.y), size_in_units=(el.breite, el.hoehe),
                       rotation=0, dxfattribs=attribs)
@@ -7546,6 +7566,35 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         self._einzeldatei_laden(pfad)
 
     def _dict_zu_element(self, d):
+        """Element from the saved dict. A damaged entry (wrong value types, NaN / infinity,
+        absurd coordinates in a manipulated file) is skipped, so that it cannot crash the
+        drawing later when it is drawn or its bounding box is asked for."""
+        e = CadApp._dict_zu_element_roh(self, d)
+        if e is None or d.get("typ") not in _EINFACHE_TYPEN:      # blocks, references: no check
+            return e
+        try:
+            def _endlich(w):
+                if isinstance(w, float):
+                    return math.isfinite(w) and abs(w) < 1e12
+                if isinstance(w, (list, tuple)):
+                    return all(_endlich(x) for x in w)
+                if isinstance(w, dict):
+                    return all(_endlich(x) for x in w.values())
+                return True
+            if not _endlich(e.to_dict()):
+                raise ValueError("NaN / infinity / absurd number")
+            bb = e.bbox()
+            if bb is not None:
+                for v in bb:
+                    if not (-1e9 < float(v) < 1e9):          # also NaN
+                        raise ValueError("coordinate out of range")
+        except Exception as ex:
+            print(f"Fehler beim Laden: beschaedigtes Element ({type(ex).__name__}: {ex}) - "
+                  f"{str(d)[:200]}")
+            return None
+        return e
+
+    def _dict_zu_element_roh(self, d):
         if not isinstance(d, dict) or not isinstance(d.get("typ"), str):
             return None                                 # damaged entry: skipped
         d = dict(d)
@@ -12761,6 +12810,15 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             return
         if os.path.splitext(pfad)[1].lower() not in ANW.LISTEN_FORMATE:
             pfad += ".xlsx"
+        if pfad.lower().endswith(".csv"):         # CSV writes one file per list: ask before replacing
+            basis = os.path.splitext(pfad)[0]
+            vorhanden = [f for f in ("%s_%s.csv" % (basis, re.sub(r'[\\/*?:"<>|]', "-", namen.get(t, t)))
+                                     for t in tabellen if t in auswahl) if os.path.exists(f)]
+            if vorhanden and not messagebox.askyesno(
+                    tr("dlg.doku.titel"),
+                    tr("msg.doku.ueberschreiben", n=len(vorhanden),
+                       datei=os.path.basename(vorhanden[0])), parent=self.root):
+                return
         try:
             blaetter = ANW.listen_exportieren(pfad, tabellen, namen, auswahl)
         except OSError as e:

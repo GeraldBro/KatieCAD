@@ -382,6 +382,19 @@ with tempfile.TemporaryDirectory() as tmp:
             gef = sorted(f for f in os.listdir(tmp) if f.startswith("Liste_") and f.endswith(".csv"))
             check(len(gef) == 3 and "Liste_" + katiecad_i18n.tr("rep.kabel") + ".csv" in gef, f"App: CSV je Liste {gef}")
             check(open(os.path.join(tmp, gef[0]), encoding="utf-8-sig").read().count(";") > 0, "CSV lesbar")
+            # second export onto existing files: asks first; "No" leaves the files untouched
+            _alt_mb = A.messagebox
+            fragen = []
+            A.messagebox = SimpleNamespace(askyesno=lambda *a, **k: fragen.append(1) or False,
+                                           showerror=_alt_mb.showerror)
+            vorher = os.path.getmtime(os.path.join(tmp, gef[0]))
+            open(os.path.join(tmp, gef[0]), "w").write("MARKER")
+            A.CadApp.dokumentation_listen(fake)
+            check(fragen and open(os.path.join(tmp, gef[0])).read() == "MARKER", "CSV: Rueckfrage, bei Nein unveraendert")
+            A.messagebox = SimpleNamespace(askyesno=lambda *a, **k: True, showerror=_alt_mb.showerror)
+            A.CadApp.dokumentation_listen(fake)
+            check(open(os.path.join(tmp, gef[0]), encoding="utf-8-sig").read() != "MARKER", "CSV: bei Ja ueberschrieben")
+            A.messagebox = _alt_mb
             continue
         zo = zipfile.ZipFile(opfad)
         check(zo.testzip() is None and zo.namelist()[0] == "mimetype"

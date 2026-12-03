@@ -1,6 +1,8 @@
 # Changes
 
 ## 1.2.3
+- Fix: **Exports no longer overwrite other files:** When exporting lists as CSV (one file per list) the program asks before replacing existing files. In the DXF / DWG export with pictures the picture files next to the drawing are no longer overwritten silently: the same picture is reused, a different one is saved under a new name (`_2`, `_3`, ...).
+- Security/Fix: **Damaged or manipulated drawing files:** Elements with wrong values (text instead of a number, NaN / infinity, absurdly large coordinates) are skipped when loading (message in the console) instead of causing an error later when drawing or zooming.
 - New/Changed: **Export lists (.xlsx, .ods, .odt, .csv):** The two menu entries "Export lists as CSV" and "Export lists as Excel file" are merged into **Project > Export lists...**. After choosing the lists you pick the format in the save dialog: Excel (.xlsx), OpenDocument spreadsheet (.ods), OpenDocument text (.odt, heading and table per list) or CSV (one file per list, `<name>_<list>.csv`). Files are written without any extra library.
 - New: **Interface size for 4K screens:** Settings > Interface size (100-300 %) or the environment variable `KATIECAD_UI_SKALA` enlarges the whole program (menus, icons, dialogs, texts, drawing area, title bar); applies after a restart. Unchanged at 100 %.
 - New: **Full screen mode:** **F11** or View > Full screen switches the window to the whole screen (no title bar, no task bar), F11 again brings the window back (also one that was maximised before). On Windows and X11 the borderless window is spread over the whole current monitor, elsewhere (Wayland, macOS) the SDL full screen mode is used.
