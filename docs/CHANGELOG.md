@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.3
+- Neu/Geändert: **Listen exportieren (.xlsx, .ods, .odt, .csv):** Die beiden Menüpunkte „Listen als CSV exportieren“ und „Listen als Excel-Datei exportieren“ sind zu **Projekt › Listen exportieren…** zusammengefasst. Nach der Listenauswahl wählst du das Format im Speichern-Fenster: Excel (.xlsx), OpenDocument-Tabelle (.ods), OpenDocument-Text (.odt, Überschrift und Tabelle je Liste) oder CSV (eine Datei je Liste, `<Name>_<Liste>.csv`). Die Dateien werden ohne Zusatzbibliothek geschrieben.
 - Neu: **Oberflächengröße für 4K-Bildschirme:** Ansicht › Oberflächengröße (100–300 %) bzw. Umgebungsvariable `KATIECAD_UI_SKALA` vergrößert das ganze Programm (Menüs, Symbole, Dialoge, Texte, Zeichenfläche, Titelleiste); gilt nach einem Neustart. Bei 100 % unverändert.
 - Neu: **Vollbildmodus:** **F11** oder Ansicht › Vollbild schaltet das Fenster auf den ganzen Bildschirm (ohne Titelleiste und Taskleiste), erneutes F11 bringt das Fenster zurück (auch ein vorher maximiertes). Unter Windows und X11 wird das randlose Fenster über den ganzen aktuellen Monitor gelegt, sonst (Wayland, macOS) der Vollbildmodus von SDL.
 - Neu: **Etage je Viewport im Layout:** Jeder Viewport hat ein eigenes Feld **Etage** (Viewport-Leiste, Viewport-Eigenschaften, Ansicht › Etage bei aktivem Viewport). „Gesamt“ zeigt alle Etagen, sonst nur die gewählte. Gilt für 2D- und 3D-Viewports, Anzeige, Druck, PDF, DXF und DWG. So gibt es aus einer Zeichnung mehrere Layouts mit unterschiedlichen Etagen. Alte Dateien: „Gesamt“.

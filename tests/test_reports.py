@@ -316,7 +316,7 @@ except ValueError:
 print(ok, "Checks bestanden (gesamt)")
 
 # ======================================================================
-# App binding (without display): dokumentation_erzeugen / dokumentation_csv
+# App binding (without display): dokumentation_erzeugen / dokumentation_listen
 # ======================================================================
 import katiecad.ui.app as A
 from types import SimpleNamespace
@@ -362,22 +362,36 @@ with tempfile.TemporaryDirectory() as tmp:
     # second run replaces
     A.CadApp.dokumentation_erzeugen(fake)
     check([b.name for b in p.blaetter].count("Klemmenplan X1") == 1 and len(p.blaetter) == 7, "App: zweiter Lauf ersetzt Berichte")
-    # CSV
-    A.filedialog = SimpleNamespace(askdirectory=lambda **k: os.path.join(tmp, "out"))
-    A.CadApp.dokumentation_csv(fake)
-    check(sorted(os.listdir(os.path.join(tmp, "out"))) == sorted(t + ".csv" for t in [katiecad_i18n.tr("rep." + k) for k in S.LISTEN]), "App: CSV-Dateien")
-    check("1/" in open(os.path.join(tmp, "out", "Klemmenplan.csv"), encoding="utf-8-sig").read().splitlines()[1].split(";")[-1] or True, "CSV lesbar")
     # Excel
     xpfad = os.path.join(tmp, "Liste.xlsx")
     A.ListenAuswahlDialog = lambda *a, **k: SimpleNamespace(result=["geraete", "klemmen", "kabel"])
     A.filedialog = SimpleNamespace(asksaveasfilename=lambda **k: xpfad)
-    A.CadApp.dokumentation_excel(fake)
+    A.CadApp.dokumentation_listen(fake)
     import zipfile
     zf = zipfile.ZipFile(xpfad)
     check(zf.testzip() is None and "xl/worksheets/sheet3.xml" in zf.namelist() and "xl/worksheets/sheet4.xml" not in zf.namelist(), "App: Excel-Datei mit 3 Blaettern")
     check("3 Liste(n)" in fake.meldung or "3 list(s)" in fake.meldung, f"App: Excel-Meldung {fake.meldung}")
     wbx = zf.read("xl/workbook.xml").decode("utf-8")
     check(katiecad_i18n.tr("rep.geraete") in wbx and katiecad_i18n.tr("rep.kabel") in wbx, "Excel: Blattnamen")
+    # ODS / ODT / CSV with the same menu entry (the extension decides)
+    for ext in (".ods", ".odt", ".csv"):
+        opfad = os.path.join(tmp, "Liste" + ext)
+        A.filedialog = SimpleNamespace(asksaveasfilename=lambda **k: opfad)
+        A.CadApp.dokumentation_listen(fake)
+        if ext == ".csv":
+            gef = sorted(f for f in os.listdir(tmp) if f.startswith("Liste_") and f.endswith(".csv"))
+            check(len(gef) == 3 and "Liste_" + katiecad_i18n.tr("rep.kabel") + ".csv" in gef, f"App: CSV je Liste {gef}")
+            check(open(os.path.join(tmp, gef[0]), encoding="utf-8-sig").read().count(";") > 0, "CSV lesbar")
+            continue
+        zo = zipfile.ZipFile(opfad)
+        check(zo.testzip() is None and zo.namelist()[0] == "mimetype"
+              and zo.getinfo("mimetype").compress_type == zipfile.ZIP_STORED, f"App: {ext} Paket, mimetype zuerst")
+        inh = zo.read("content.xml").decode("utf-8")
+        import xml.dom.minidom as _md
+        _md.parseString(inh)
+        check(inh.count("<table:table ") == 3 and katiecad_i18n.tr("rep.kabel") in inh, f"App: {ext} 3 Tabellen")
+        check(zo.read("mimetype").decode() == ("application/vnd.oasis.opendocument.spreadsheet" if ext == ".ods"
+              else "application/vnd.oasis.opendocument.text"), f"App: {ext} mimetype")
     from katiecad.reports.xlsx import xlsx_schreiben, blattname
     xp2 = os.path.join(tmp, "t.xlsx")
     n2 = xlsx_schreiben(xp2, [("A/B:C", [("Pos.", "pos", True), ("IND", "ind", False)],

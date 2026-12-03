@@ -104,3 +104,37 @@ def xlsx_exportieren(pfad, tabellen, namen, auswahl=None):
         sp = [(s.titel, s.key, s.ausr == "r") for s in spalten]
         blaetter.append((namen.get(typ, typ), sp, zeilen))
     return xlsx_schreiben(pfad, blaetter)
+
+
+LISTEN_FORMATE = (".xlsx", ".ods", ".odt", ".csv")
+
+
+def listen_exportieren(pfad, tabellen, namen, auswahl=None):
+    """All (or the chosen) lists into the file `pfad`; the extension decides the format:
+    .xlsx / .ods (one sheet per list), .odt (heading + table per list), .csv (one file per list
+    next to `pfad`: <name>_<list>.csv). -> list of the names (sheets) or paths (CSV) written."""
+    endung = os.path.splitext(pfad)[1].lower()
+    if endung == ".csv":
+        basis = os.path.splitext(pfad)[0]
+        out = []
+        for typ, (spalten, zeilen) in tabellen.items():
+            if auswahl is not None and typ not in auswahl:
+                continue
+            ziel = "%s_%s.csv" % (basis, re.sub(r'[\\/*?:"<>|]', "-", namen.get(typ, typ)))
+            csv_schreiben(ziel, spalten, zeilen)
+            out.append(ziel)
+        return out
+    blaetter = []
+    for typ, (spalten, zeilen) in tabellen.items():
+        if auswahl is not None and typ not in auswahl:
+            continue
+        sp = [(s.titel, s.key, s.ausr == "r") for s in spalten]
+        blaetter.append((namen.get(typ, typ), sp, zeilen))
+    if endung == ".ods":
+        from katiecad.reports.odf import ods_schreiben
+        return ods_schreiben(pfad, blaetter)
+    if endung == ".odt":
+        from katiecad.reports.odf import odt_schreiben
+        return odt_schreiben(pfad, blaetter, os.path.splitext(os.path.basename(pfad))[0])
+    from katiecad.reports.xlsx import xlsx_schreiben
+    return xlsx_schreiben(pfad, blaetter)

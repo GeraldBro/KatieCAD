@@ -213,7 +213,7 @@ A **project** is a folder with a project file (`*.katieprj`), one file per sheet
 - **Open / save / close / rename… / delete project…**
 - **New sheet, duplicate sheet, sheet properties (F2: name and installation location), delete sheet**
 - **Print project…**
-- **Create / update documentation…** and **Export lists as CSV…** (see section 9)
+- **Create / update documentation…** and **Export lists…** (see section 9)
 
 In the **side bar**, one click switches the sheet. The current sheet is saved
 automatically. A double click renames a sheet. Select several sheets with **Ctrl** or **Shift** + click
@@ -399,9 +399,8 @@ changes in them are lost; your drawing sheets stay untouched.
   between them. Locations are given as sheet/column/row.
 - **Parts catalogue (Project > Parts catalogue...):** assign manufacturer, order number and description to every TYP. "Take over types from drawing" enters all TYP values found, you only add the details. The parts list uses them automatically. The catalogue is stored in the project file.
 - **Number devices automatically (Project > Number devices automatically, command `NUMMERIEREN`):** devices whose designation (IND) is only a prefix (`-K`, `K?`) get the next free number: `-K1`, `-K2` ... Numbers continue after the highest one already used in the whole project; assigned numbers never change. Only the main symbol is numbered, top to bottom and left to right, for the whole project or the current sheet. Auxiliary parts (contacts) are not changed.
-- **Export lists as CSV…** writes the same tables for Excel (semicolon separated,
-  UTF-8).
-- **Export lists as Excel file…** (Project menu): choose the lists (device list, terminal diagram, cable plan, connections, parts list, …; the number in brackets is the row count) and get **one .xlsx file with one sheet per list** (bold frozen header row, filter set, column widths fitted, number columns as numbers, designations such as `001` stay text). Neither Excel nor an extra library is needed; the selection is remembered in the project.
+- **Export lists…** (Project menu): choose the lists (device list, terminal diagram, cable plan, connections, parts list, …; the number in brackets is the row count) and get **one .xlsx file with one sheet per list** (bold frozen header row, filter set, column widths fitted, number columns as numbers, designations such as `001` stay text). Neither Excel nor an extra library is needed; the selection is remembered in the project.
+  In the save dialog you choose the **file format**: Excel (`.xlsx`, one sheet per list, features as above), OpenDocument spreadsheet (`.ods`, for LibreOffice/OpenOffice, also one sheet per list), OpenDocument text (`.odt`, a text document with a heading and a table per list) or CSV (one file per list, `<name>_<list>.csv`, semicolon separated, UTF-8, for Excel).
 - **Customise columns:** copy `report_templates/geraete.example.json` and rename it
   to `geraete.json`, `klemmen.json`, `kabel.json` or `inhalt.json`. More in
   `report_templates/README.md`.

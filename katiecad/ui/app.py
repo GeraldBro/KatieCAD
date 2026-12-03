@@ -1273,10 +1273,8 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
                               command=self.bauteilkatalog)
         m_projekt.add_command(label=tr("menu.projekt.doku"),
                               command=self.dokumentation_erzeugen)
-        m_projekt.add_command(label=tr("menu.projekt.doku_csv"),
-                              command=self.dokumentation_csv)
-        m_projekt.add_command(label=tr("menu.projekt.doku_excel"),
-                              command=self.dokumentation_excel)
+        m_projekt.add_command(label=tr("menu.projekt.doku_listen"),
+                              command=self.dokumentation_listen)
         m_projekt.add_separator()
         m_projekt.add_command(label=tr("menu.projekt.loeschen"),
                               command=self.projekt_loeschen)
@@ -12684,38 +12682,6 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         p.speichern()
         self.status.set(tr("msg.doku.fertig", vorn=len(vorne), hinten=len(hinten)))
 
-    def dokumentation_csv(self):
-        """Device list, terminal diagram and cable plan as CSV files."""
-        p = self.projekt
-        if p is None:
-            self.status.set(tr("msg.projekt.kein_projekt"))
-            return
-        if not self._blatt_sichern():
-            return
-        ziel = filedialog.askdirectory(parent=self.root, initialdir=p.ordner,
-                                       title=tr("msg.doku.csv_titel"))
-        if not ziel:
-            return
-        infos, indizes = self._zeichnungsblaetter_einlesen()
-        if infos is None:
-            return
-        programm = os.path.dirname(TB.program_folder())
-        try:
-            tabellen = SEI.tabellen_fuer_export(
-                [(k, b.elemente) for k, b in enumerate(infos)],
-                lambda k: indizes[k] + 1,
-                SEI.spalten_ordner(programm, p.ordner),
-                bool(p.doku.get("klemmen_geraete", True)),
-                {k: b.einbauort for k, b in enumerate(infos)},
-                p.daten.get("bauteile", []), p.daten)
-            namen = {t: tr("rep." + t) for t in tabellen}
-            pfade = ANW.csv_exportieren(ziel, tabellen, namen)
-        except OSError as e:
-            messagebox.showerror(tr("dlg.doku.titel"),
-                                 tr("msg.doku.fehler", fehler=e), parent=self.root)
-            return
-        self.status.set(tr("msg.doku.csv_fertig", n=len(pfade), ordner=ziel))
-
     def schriften_verwalten(self):
         """Choose additional installed fonts for texts (shown in all font lists)."""
         self.root.config(cursor="watch")
@@ -12743,9 +12709,10 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         self.redraw()
         self.status.set(tr("msg.schriften_gesetzt", n=len(SCHRIFTEN.aktive_namen())))
 
-    def dokumentation_excel(self):
-        """Lists (device list, terminal diagram, cable plan, parts list ...) as ONE Excel
-        workbook (.xlsx), one sheet per chosen list."""
+    def dokumentation_listen(self):
+        """Project > Export lists: device list, terminal diagram, cable plan, parts list ...
+        The file type chosen in the save dialog decides the format: Excel (.xlsx), OpenDocument
+        spreadsheet (.ods), OpenDocument text (.odt) or CSV (one file per list)."""
         if self._nur_seiten_hinweis():
             return
         p = self.projekt
@@ -12784,12 +12751,16 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             return
         pfad = filedialog.asksaveasfilename(
             parent=self.root, initialdir=p.ordner, initialfile=p.name + ".xlsx",
-            defaultextension=".xlsx", filetypes=[("Excel", "*.xlsx")],
-            title=tr("msg.doku.excel_titel"))
+            defaultextension=".xlsx",
+            filetypes=[(tr("txt.listen.xlsx"), "*.xlsx"), (tr("txt.listen.ods"), "*.ods"),
+                       (tr("txt.listen.odt"), "*.odt"), (tr("txt.listen.csv"), "*.csv")],
+            title=tr("msg.doku.listen_titel"))
         if not pfad:
             return
+        if os.path.splitext(pfad)[1].lower() not in ANW.LISTEN_FORMATE:
+            pfad += ".xlsx"
         try:
-            blaetter = ANW.xlsx_exportieren(pfad, tabellen, namen, auswahl)
+            blaetter = ANW.listen_exportieren(pfad, tabellen, namen, auswahl)
         except OSError as e:
             messagebox.showerror(tr("dlg.doku.titel"),
                                  tr("msg.doku.fehler", fehler=e), parent=self.root)
@@ -12799,7 +12770,7 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             p.speichern()
         except Exception:
             pass
-        self.status.set(tr("msg.doku.excel_fertig", n=len(blaetter), datei=os.path.basename(pfad)))
+        self.status.set(tr("msg.doku.listen_fertig", n=len(blaetter), datei=os.path.basename(pfad)))
 
     def drucken(self):
         dlg = DruckDialog(self.root, self)

@@ -213,7 +213,7 @@ Menü **Projekt**:
 - **Projekt öffnen… / speichern / schließen / umbenennen… / löschen…**
 - **Neues Blatt, Blatt duplizieren, Blatt-Eigenschaften (F2: Name und Einbauort), Blatt löschen**
 - **Projekt drucken…**
-- **Dokumentation erzeugen / aktualisieren…** und **Listen als CSV exportieren…**
+- **Dokumentation erzeugen / aktualisieren…** und **Listen exportieren…**
   (siehe Abschnitt 9)
 
 In der **Seitenleiste** wechselst du mit einem Klick das Blatt. Das aktuelle Blatt
@@ -407,9 +407,8 @@ unverändert.
   den Leitungen dazwischen. Fundstellen stehen als Blatt/Spalte/Zeile.
 - **Bauteilkatalog (Projekt › Bauteilkatalog…):** Hier ordnest du jedem TYP Hersteller, Bestellnummer und Beschreibung zu. „Typen aus Zeichnung übernehmen“ trägt alle gefundenen TYP-Werte ein, du musst nur noch die Angaben ergänzen. Die Stückliste übernimmt sie automatisch. Der Katalog liegt in der Projektdatei.
 - **Geräte automatisch nummerieren (Projekt › Geräte automatisch nummerieren, Befehl `NUMMERIEREN`):** Geräte, deren Kennzeichen (IND) nur aus einem Präfix besteht (`-K`, `K?`), bekommen die nächste freie Nummer: `-K1`, `-K2` … Die Nummern setzen hinter der höchsten schon vergebenen im ganzen Projekt fort; vergebene Nummern ändern sich nie. Nummeriert wird nur das Hauptsymbol, von oben nach unten und links nach rechts, wahlweise für das ganze Projekt oder nur das aktuelle Blatt. Hilfsteile (Kontakte) werden nicht verändert.
-- **Listen als CSV exportieren…** schreibt dieselben Tabellen für Excel
-  (Semikolon-getrennt, UTF-8).
-- **Listen als Excel-Datei exportieren…** (Projekt-Menü): Du wählst die Listen aus (Geräteliste, Klemmenplan, Kabelplan, Verbindungen, Stückliste, …; die Zahl in Klammern ist die Zeilenanzahl) und bekommst **eine .xlsx-Datei mit einem Tabellenblatt je Liste** (fette Kopfzeile, fixiert, Filter gesetzt, Spaltenbreiten angepasst, Zahlenspalten als Zahlen, Bezeichnungen wie `001` bleiben Text). Dafür ist kein Excel und keine Zusatzbibliothek nötig; die Auswahl wird im Projekt gemerkt.
+- **Listen exportieren…** (Projekt-Menü): Du wählst die Listen aus (Geräteliste, Klemmenplan, Kabelplan, Verbindungen, Stückliste, …; die Zahl in Klammern ist die Zeilenanzahl) und bekommst **eine .xlsx-Datei mit einem Tabellenblatt je Liste** (fette Kopfzeile, fixiert, Filter gesetzt, Spaltenbreiten angepasst, Zahlenspalten als Zahlen, Bezeichnungen wie `001` bleiben Text). Dafür ist kein Excel und keine Zusatzbibliothek nötig; die Auswahl wird im Projekt gemerkt.
+  Im Speichern-Fenster wählst du das **Dateiformat**: Excel (`.xlsx`, ein Tabellenblatt je Liste, Eigenschaften wie oben), OpenDocument-Tabelle (`.ods`, für LibreOffice/OpenOffice, ebenfalls ein Blatt je Liste), OpenDocument-Text (`.odt`, ein Textdokument mit einer Überschrift und Tabelle je Liste) oder CSV (eine Datei je Liste, `<Name>_<Liste>.csv`, Semikolon-getrennt, UTF-8, für Excel).
 - **Spalten anpassen:** Kopiere `report_templates/geraete.example.json` und
   benenne sie zu `geraete.json`, `klemmen.json`, `kabel.json` oder `inhalt.json` um.
   Mehr dazu in `report_templates/README.md`.
