@@ -198,6 +198,18 @@ def _monitor_voll():
     return None
 
 
+def _arbeitsbereich(rect):
+    """Work area (without task bar) of the monitor on which most of `rect` lies; None if unknown."""
+    cx, cy = (rect[0] + rect[2]) / 2.0, (rect[1] + rect[3]) / 2.0
+    liste = monitore()
+    if not liste:
+        return None
+    for m in liste:
+        if m[0] <= cx < m[2] and m[1] <= cy < m[3]:
+            return m
+    return liste[0]
+
+
 def _monitor_voll_aktiv(win):
     """True while the SDL full screen mode of Kivy is on (not our borderless variant)."""
     try:
@@ -219,6 +231,8 @@ class Titelleiste(Widget):
         self.gedrueckt = None
         self.aktiv = True
         self.maximiert = False
+        self.man_max = None            # rectangle before a maximising done by hand
+        self.max_zaehler = 0           # counts the maximise / restore events of the system
         self.versteckt = False         # full screen: no title bar
         self.voll = False
         self._voll_vorher = None       # (rect, maximised) before the full screen
@@ -303,14 +317,53 @@ class Titelleiste(Widget):
             if name == "min":
                 Window.minimize()
             elif name == "max":
-                self.gespannt = False
-                Window.restore() if self.maximiert else Window.maximize()
+                self.max_umschalten()
             elif name == "alle":
                 self.alle_umschalten()
             elif name == "zu":
                 self.root_tk._kt_k_schliessen()     # asks about unsaved changes like Alt+F4
         except Exception:
             pass
+
+    def max_umschalten(self):
+        """Maximise / restore. Some systems ignore the SDL request silently (no window event
+        comes, the size stays): then the window is spread over the work area of its monitor
+        by hand and restored from the remembered rectangle."""
+        from kivy.clock import Clock
+        self.gespannt = False
+        if self.man_max is not None:                     # was maximised by hand
+            rect, self.man_max = self.man_max, None
+            _fenster_rechteck(rect)
+            self.maximiert = False
+            self.root_tk._kt_rand_setzen(False)
+            self.zeichnen()
+            return
+        vor_zaehler = self.max_zaehler
+        vor_rect = _fenster_rechteck()
+        war_max = self.maximiert
+        try:
+            Window.restore() if war_max else Window.maximize()
+        except Exception:
+            pass
+
+        def pruefen(_dt):
+            if self.max_zaehler != vor_zaehler or war_max or self.versteckt:
+                return                                   # the system did it (event arrived)
+            jetzt = _fenster_rechteck()
+            if vor_rect is None or jetzt is None:
+                return
+            if abs((jetzt[2] - jetzt[0]) - (vor_rect[2] - vor_rect[0])) > 40 or \
+                    abs((jetzt[3] - jetzt[1]) - (vor_rect[3] - vor_rect[1])) > 40:
+                return                                   # size changed: it worked
+            flaeche = _arbeitsbereich(jetzt)
+            if flaeche is None:
+                return
+            self.man_max = vor_rect
+            _fenster_rechteck(flaeche)
+            self.maximiert = True
+            self.root_tk._kt_rand_setzen(False)
+            self.zeichnen()
+        Clock.schedule_once(pruefen, 0.6)
 
     def _bar_zeigen(self, an):
         """Full screen: bar and its space off / on; the content area grows to the whole window."""
@@ -535,6 +588,8 @@ def einrichten(root):
 
     def maximiert(an):
         leiste.maximiert = an
+        leiste.max_zaehler += 1
+        leiste.man_max = None
         root._kt_rand_setzen(an)
         leiste.zeichnen()
 
