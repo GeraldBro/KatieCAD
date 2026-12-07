@@ -269,6 +269,14 @@ def _etage_aus(app, el):
 
 
 # cheap geometry types whose bounding box is checked when loading (see _dict_zu_element)
+def _retina_aktiv():
+    """Settings > Sharp display: state of the check mark (default on, KATIECAD_RETINA=0 off)."""
+    roh = os.environ.get("KATIECAD_RETINA", "").strip().lower()
+    if roh:
+        return roh not in ("0", "false", "nein", "no")
+    return bool(lade_konfiguration().get("retina", True))
+
+
 _EINFACHE_TYPEN = frozenset((
     "linie", "kreis", "bogen", "rechteck", "polylinie", "ellipse", "spline", "text", "wand",
     "oeffnung", "kabelkanal", "raum", "decke", "treppe", "bemassung", "schraffur", "solid", "linien"))
@@ -1660,7 +1668,7 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
                                       command=self.ui_skala_setzen)
         m_einst.add_cascade(label=tr("menu.ansicht.uiskala"), menu=m_uiskala)
         if sys.platform == "darwin":
-            self._retina_var = tk.BooleanVar(value=bool(lade_konfiguration().get("retina", False)))
+            self._retina_var = tk.BooleanVar(value=_retina_aktiv())
             m_einst.add_checkbutton(label=tr("menu.einst.retina"), variable=self._retina_var,
                                     command=self.retina_setzen)
         m_einst.add_checkbutton(label=tr("menu.einst.leistung"), variable=self.leistung_var,

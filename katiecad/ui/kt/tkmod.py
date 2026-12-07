@@ -1556,7 +1556,7 @@ class Tk(Wm, Misc, GeometrieMixin):
         self._kt_k.pos = (0, 0)
         self._kt_k.size = (lw, lh)
         _ui_zoom_einrichten()
-        if _base.retina_gewuenscht():          # for bug reports: how does Kivy count here?
+        if _base.retina_gewuenscht() and os.environ.get("KATIECAD_RETINALOG"):   # for bug reports
             try:
                 from kivy.metrics import Metrics
                 print(f"[KatieCAD] Retina-Modus: Window.size={tuple(Window.size)} dpi={Window.dpi} "

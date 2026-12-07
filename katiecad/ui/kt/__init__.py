@@ -43,7 +43,7 @@ def _kivy_vorbereiten():
     if sys.platform == "darwin" and not _base.retina_gewuenscht():
         # Kivy counts in real pixels, the program in points (like Tk): on a Retina display
         # everything would be half as big. Without the high-dpi mode both agree (text a bit
-        # softer). KATIECAD_RETINA=1 / Settings > Sharp display keeps the high-dpi mode; the
+        # softer). The high-dpi mode is on by default (off: KATIECAD_RETINA=0 / Settings > Sharp display); the
         # interface zoom (_base.ui_skala) then brings the points back.
         os.environ.setdefault("SDL_VIDEO_HIGHDPI_DISABLED", "1")
     os.environ.setdefault("KIVY_LOG_MODE", "PYTHON")

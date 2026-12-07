@@ -34,8 +34,8 @@ _ret = [None]
 
 
 def retina_gewuenscht():
-    """macOS: sharp (high-dpi) drawing wished? KATIECAD_RETINA=1 or the setting `retina` of the
-    configuration file (Settings menu). Experimental: off by default."""
+    """macOS: sharp (high-dpi) drawing wished? On by default; off with KATIECAD_RETINA=0 or
+    the setting `retina` of the configuration file (Settings menu)."""
     import os
     import sys
     if sys.platform != "darwin":
@@ -45,9 +45,9 @@ def retina_gewuenscht():
         return roh not in ("0", "false", "nein", "no")
     try:
         from katiecad.common import config
-        return bool(config.lade_konfiguration().get("retina", False))
+        return bool(config.lade_konfiguration().get("retina", True))     # on unless switched off
     except Exception:
-        return False
+        return True
 
 
 def retina_dichte():
