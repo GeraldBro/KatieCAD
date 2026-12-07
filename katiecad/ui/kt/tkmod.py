@@ -1640,10 +1640,26 @@ class Tk(Wm, Misc, GeometrieMixin):
                 pf = _base.punkt_faktor()                 # macOS: not larger than the screen (points)
                 gw, gh = _base.auf_bildschirm(w * pf, h * pf)
                 w, h = gw / pf, gh / pf
+            wunsch = (int(round(_base.geraet(w))), int(round(_base.geraet(h))))
+            d = _base.retina_dichte()
+            gesetzt = wunsch if d == 1.0 else (int(round(wunsch[0] / d)), int(round(wunsch[1] / d)))
             try:
-                Window.size = (int(round(_base.geraet(w))), int(round(_base.geraet(h))))
+                # macOS Retina: Window.size is read in pixels, the SDL window is set in points
+                Window.size = gesetzt
             except Exception:
                 pass
+            if d != 1.0 and self is _base.ROOT[0]:
+                def pruefen(_dt, wunsch=wunsch, gesetzt=gesetzt):
+                    # unit check: came out another size than wished -> correct once by the ratio
+                    try:
+                        ist = tuple(Window.size)
+                        if min(ist) > 0 and (abs(ist[0] - wunsch[0]) > 8 or abs(ist[1] - wunsch[1]) > 8):
+                            k = (ist[0] / float(gesetzt[0]), ist[1] / float(gesetzt[1]))
+                            if all(abs(x - 1.0) < 0.05 for x in k):      # set in pixels after all
+                                Window.size = wunsch
+                    except Exception:
+                        pass
+                Clock.schedule_once(pruefen, 0.4)
             self._kt_k_groesse(Window, w, h)
         if self._kt_pos_gesetzt:
             try:
