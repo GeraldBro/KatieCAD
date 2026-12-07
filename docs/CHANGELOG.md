@@ -1,7 +1,10 @@
 # Änderungen
 
-## 1.2.3
+## 1.2.4
+- Neu (experimentell): **Scharfe Darstellung auf dem Mac:** Einstellungen › Scharfe Darstellung (Retina) bzw. `KATIECAD_RETINA=1` schaltet die hochauflösende Darstellung ein; Text und Symbole sind dann deutlich schärfer als in der bisherigen, vom System hochgezogenen Darstellung. Wirkt nach einem Neustart. Noch nicht auf allen Macs geprüft, deshalb standardmäßig aus.
 - Fix: **Maximieren-Knopf ohne Wirkung:** Auf manchen Systemen ignoriert das Fenstersystem die Maximieren-Anfrage still, das Fenster blieb klein. Kommt nach dem Klick keine Rückmeldung und ändert sich die Größe nicht, spannt das Programm das Fenster jetzt selbst über den Arbeitsbereich (ohne Taskleiste) des Monitors; ein weiterer Klick stellt die vorherige Größe wieder her. Nur Windows und X11; unter Wayland und macOS ist das Verhalten unverändert.
+
+## 1.2.3
 - Fix: **Export überschreibt keine fremden Dateien mehr:** Beim Listen-Export als CSV (eine Datei je Liste) fragt das Programm vor dem Überschreiben vorhandener Dateien nach. Beim DXF-/DWG-Export mit Bildern werden die Bilddateien neben der Zeichnung nicht mehr still überschrieben: gleiches Bild wird wiederverwendet, ein anderes unter neuem Namen (`_2`, `_3`, …) abgelegt.
 - Sicherheit/Fix: **Beschädigte oder manipulierte Zeichnungsdateien:** Elemente mit falschen Werten (Text statt Zahl, NaN/unendlich, absurd große Koordinaten) werden beim Laden übersprungen (Meldung in der Konsole), statt später beim Zeichnen oder Zoomen einen Fehler auszulösen.
 - Neu/Geändert: **Listen exportieren (.xlsx, .ods, .odt, .csv):** Die beiden Menüpunkte „Listen als CSV exportieren“ und „Listen als Excel-Datei exportieren“ sind zu **Projekt › Listen exportieren…** zusammengefasst. Nach der Listenauswahl wählst du das Format im Speichern-Fenster: Excel (.xlsx), OpenDocument-Tabelle (.ods), OpenDocument-Text (.odt, Überschrift und Tabelle je Liste) oder CSV (eine Datei je Liste, `<Name>_<Liste>.csv`). Die Dateien werden ohne Zusatzbibliothek geschrieben.

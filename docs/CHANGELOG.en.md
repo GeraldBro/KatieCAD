@@ -1,7 +1,10 @@
 # Changes
 
-## 1.2.3
+## 1.2.4
+- New (experimental): **Sharp display on the Mac:** Settings > Sharp display (Retina) or `KATIECAD_RETINA=1` switches on the high-resolution drawing; text and icons are then much sharper than in the previous display enlarged by the system. Applies after a restart. Not yet verified on all Macs, so it is off by default.
 - Fix: **Maximise button without effect:** On some systems the window system silently ignores the maximise request and the window stayed small. If no reply comes after the click and the size does not change, the program now spreads the window over the work area (without task bar) of the monitor itself; another click restores the earlier size. Windows and X11 only; unchanged on Wayland and macOS.
+
+## 1.2.3
 - Fix: **Exports no longer overwrite other files:** When exporting lists as CSV (one file per list) the program asks before replacing existing files. In the DXF / DWG export with pictures the picture files next to the drawing are no longer overwritten silently: the same picture is reused, a different one is saved under a new name (`_2`, `_3`, ...).
 - Security/Fix: **Damaged or manipulated drawing files:** Elements with wrong values (text instead of a number, NaN / infinity, absurdly large coordinates) are skipped when loading (message in the console) instead of causing an error later when drawing or zooming.
 - New/Changed: **Export lists (.xlsx, .ods, .odt, .csv):** The two menu entries "Export lists as CSV" and "Export lists as Excel file" are merged into **Project > Export lists...**. After choosing the lists you pick the format in the save dialog: Excel (.xlsx), OpenDocument spreadsheet (.ods), OpenDocument text (.odt, heading and table per list) or CSV (one file per list, `<name>_<list>.csv`). Files are written without any extra library.
