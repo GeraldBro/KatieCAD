@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Fix (Mac): **Fettschrift und Symbole deutlicher:** Schriften wie Helvetica Neue liegen auf dem Mac in einer Sammeldatei (.ttc), aus der nur der erste Schnitt geladen wurde, daher fehlte jede Fettschrift (Beschriftungen, Schaltflächen wie „+“ / „−“). Alle Schnitte werden jetzt gefunden und genutzt. Die Symbole der Fensterknöpfe (×, −, +) sind kräftiger gezeichnet.
 - Fix (Mac, scharfe Darstellung): **Fenster startete zu groß:** Die Startgröße wird im Retina-Modus in Punkten statt Pixeln gesetzt und nach dem Start einmal geprüft und bei Bedarf korrigiert.
 - Fix (Vollbild, Issue): **Vollbild zeigte nur kurz ein schwarzes Rechteck:** Nach dem Umschalten werden Layout und Bild nochmals neu gezeichnet; Fehler dabei brechen das Programm nicht mehr ab, sondern gehen mit einer Meldung in die Konsole und das Fenster kehrt zurück. Wer weiterhin ein Problem hat, kann mit der Umgebungsvariable `KATIECAD_VOLLBILD=sdl` den Vollbildmodus von SDL statt des randlosen Fensters verwenden.
 - Neu: **Scharfe Darstellung auf dem Mac (Retina):** Auf Retina-Bildschirmen wird jetzt in voller Auflösung gezeichnet; Text und Symbole sind deutlich schärfer, die Größe bleibt gewohnt. Standardmäßig an; abschaltbar unter Einstellungen › Scharfe Darstellung (Retina) bzw. mit `KATIECAD_RETINA=0` (wirkt nach einem Neustart).

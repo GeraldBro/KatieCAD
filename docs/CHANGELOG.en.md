@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- Fix (Mac): **Bold text and symbols clearer:** Fonts such as Helvetica Neue are kept in a collection file (.ttc) on the Mac and only the first cut was loaded, so there was no bold at all (labels, buttons such as "+" / "-"). All cuts are found and used now. The symbols of the window buttons (x, -, +) are drawn stronger.
 - Fix (Mac, sharp display): **Window started too large:** In the Retina mode the start size is set in points instead of pixels, checked once after the start and corrected if needed.
 - Fix (full screen, issue): **Full screen only showed a black rectangle briefly:** After switching, layout and picture are drawn once more; errors in that step no longer end the program but go to the console with a message and the window returns. If the problem persists, the environment variable `KATIECAD_VOLLBILD=sdl` uses the SDL full screen mode instead of the borderless window.
 - New: **Sharp display on the Mac (Retina):** Retina screens are now drawn at full resolution; text and icons are much sharper, the size stays as usual. On by default; switch off under Settings > Sharp display (Retina) or with `KATIECAD_RETINA=0` (applies after a restart).
