@@ -1659,6 +1659,10 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             m_uiskala.add_radiobutton(label=f"{_p} %", value=str(_p), variable=self._ui_skala_var,
                                       command=self.ui_skala_setzen)
         m_einst.add_cascade(label=tr("menu.ansicht.uiskala"), menu=m_uiskala)
+        if sys.platform == "darwin":
+            self._retina_var = tk.BooleanVar(value=bool(lade_konfiguration().get("retina", False)))
+            m_einst.add_checkbutton(label=tr("menu.einst.retina"), variable=self._retina_var,
+                                    command=self.retina_setzen)
         m_einst.add_checkbutton(label=tr("menu.einst.leistung"), variable=self.leistung_var,
                                 command=self.redraw)
         menubar.add_cascade(label=tr("menu.einstellungen"), menu=m_einst)
@@ -5769,6 +5773,16 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             return int(min(300, max(100, round(v))))
         except (ValueError, TypeError):
             return 100
+
+    def retina_setzen(self):
+        """Settings > Sharp display (macOS): high-dpi drawing on / off, applies after a restart."""
+        daten = lade_konfiguration()
+        daten["retina"] = bool(self._retina_var.get())
+        speichere_konfiguration(daten)
+        try:
+            messagebox.showinfo(tr("menu.einst.retina"), tr("msg.retina"))
+        except Exception:
+            pass
 
     def ui_skala_setzen(self):
         """View > Interface size: saves the zoom of the whole interface (100 ... 300 %). It

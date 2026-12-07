@@ -72,6 +72,8 @@ The hint in the status bar always tells you what the active tool expects next.
 
 **Interface size (4K / high-resolution screens).** If everything looks too small on a 4K monitor, set **Settings > Interface size** to 100 - 300 % (e.g. 150 % or 200 %). This enlarges the whole program - menus, toolbars, dialogs, texts, drawing area - and applies **after a restart**. Alternatively use the environment variable `KATIECAD_UI_SKALA` (e.g. `150`); it takes precedence. The setting is kept in the configuration file (`ui_skala`). At 100 % nothing changes.
 
+**Sharp display on the Mac (Retina, experimental).** By default KatieCAD draws at normal resolution on the Mac, the system enlarges the picture and the interface looks soft. Under **Settings > Sharp display (Retina, experimental)** you switch on the high-resolution drawing (applies after a restart, alternatively `KATIECAD_RETINA=1`). Size and operation stay the same, only text and icons get sharper. If something is displayed wrongly, switch it off again.
+
 **Input line.** You can enter coordinates as `x,y` and type commands, for example
 `L` (line), `K` (circle), `REC` (rectangle), `T` (text), `M` (move), `KO` or `CO`
 (copy), `RO` (rotate), `AR` (array), `STR` (stretch), `TR` (trim), `BR` (break),

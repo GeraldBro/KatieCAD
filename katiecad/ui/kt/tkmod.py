@@ -1556,6 +1556,13 @@ class Tk(Wm, Misc, GeometrieMixin):
         self._kt_k.pos = (0, 0)
         self._kt_k.size = (lw, lh)
         _ui_zoom_einrichten()
+        if _base.retina_gewuenscht():          # for bug reports: how does Kivy count here?
+            try:
+                from kivy.metrics import Metrics
+                print(f"[KatieCAD] Retina-Modus: Window.size={tuple(Window.size)} dpi={Window.dpi} "
+                      f"density={Metrics.density} Zoom={_base.ui_skala()}")
+            except Exception:
+                pass
         self._kt_eltern_k = Window
         self._kt_trigger_layout = Clock.create_trigger(self._kt_layout_tick, -1)
         self._kt_trigger_zeichnen = Clock.create_trigger(self._kt_zeichnen_tick, -1)
@@ -1630,8 +1637,9 @@ class Tk(Wm, Misc, GeometrieMixin):
             w, h = self._kt_geo_gesetzt
             h += self._kt_titel_h             # geometry() means the content, as under Tk
             if self is _base.ROOT[0]:
-                gw, gh = _base.auf_bildschirm(_base.geraet(w), _base.geraet(h))  # macOS: not larger than the screen
-                w, h = _base.logisch(gw), _base.logisch(gh)
+                pf = _base.punkt_faktor()                 # macOS: not larger than the screen (points)
+                gw, gh = _base.auf_bildschirm(w * pf, h * pf)
+                w, h = gw / pf, gh / pf
             try:
                 Window.size = (int(round(_base.geraet(w))), int(round(_base.geraet(h))))
             except Exception:
@@ -1648,8 +1656,8 @@ class Tk(Wm, Misc, GeometrieMixin):
             return self._kt_minsize
         self._kt_minsize = (max(1, int(width)), max(1, int(height or 1)))
         try:
-            Window.minimum_width = int(round(_base.geraet(self._kt_minsize[0])))
-            Window.minimum_height = int(round(_base.geraet(self._kt_minsize[1])))
+            Window.minimum_width = int(round(self._kt_minsize[0] * _base.punkt_faktor()))
+            Window.minimum_height = int(round(self._kt_minsize[1] * _base.punkt_faktor()))
         except Exception:
             pass
 

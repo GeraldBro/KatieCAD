@@ -440,6 +440,8 @@ os.environ["KATIECAD_UI_SKALA"] = "150"
 _kb._ui[0] = None
 check(_kb.ui_skala() == 1.5 and _kb.logisch(300) == 200 and _kb.geraet(100) == 150, "logisch/geraet")
 _kb._ui[0] = 1.0
+check(_kb.retina_gewuenscht() is False and _kb.retina_dichte() == 1.0, "Retina nur auf macOS")
+check(_kb.punkt_faktor() == 1.0, "punkt_faktor ohne Zoom = 1")
 check(_kb.logisch(37) == 37 and _kb.geraet(37) == 37, "ohne Zoom unveraendert (exakt)")
 if _alt is None:
     os.environ.pop("KATIECAD_UI_SKALA", None)

@@ -30,12 +30,53 @@ def ui_skala_lesen():
     return min(3.0, max(1.0, round(v * 100) / 100.0))
 
 
+_ret = [None]
+
+
+def retina_gewuenscht():
+    """macOS: sharp (high-dpi) drawing wished? KATIECAD_RETINA=1 or the setting `retina` of the
+    configuration file (Settings menu). Experimental: off by default."""
+    import os
+    import sys
+    if sys.platform != "darwin":
+        return False
+    roh = os.environ.get("KATIECAD_RETINA", "").strip().lower()
+    if roh:
+        return roh not in ("0", "false", "nein", "no")
+    try:
+        from katiecad.common import config
+        return bool(config.lade_konfiguration().get("retina", False))
+    except Exception:
+        return False
+
+
+def retina_dichte():
+    """Pixels per point of the Retina display while the high-dpi mode is on (2.0), else 1.0."""
+    if _ret[0] is None:
+        d = 1.0
+        if retina_gewuenscht():
+            try:
+                from kivy.metrics import Metrics
+                d = min(4.0, max(1.0, float(Metrics.density)))
+            except Exception:
+                d = 1.0
+        _ret[0] = d
+    return _ret[0]
+
+
 def ui_skala():
     """Zoom factor of the interface (1.0 = unchanged). All sizes of the program stay in "logical
-    pixels", the Kivy window is drawn and read with this factor on top (tkmod)."""
+    pixels", the Kivy window is drawn and read with this factor on top (tkmod). With the macOS
+    Retina mode the pixel density is part of it (Kivy then counts in real pixels)."""
     if _ui[0] is None:
-        _ui[0] = ui_skala_lesen()
+        _ui[0] = min(6.0, ui_skala_lesen() * retina_dichte())
     return _ui[0]
+
+
+def punkt_faktor():
+    """Factor from logical pixels to the window positions / sizes of the SDL window (points on
+    macOS): the zoom chosen by the user without the Retina density."""
+    return ui_skala() / retina_dichte()
 
 
 def logisch(v):
