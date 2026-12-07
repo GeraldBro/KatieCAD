@@ -1,6 +1,7 @@
 # Änderungen
 
 ## 1.2.4
+- Fix (Vollbild, Issue): **Vollbild zeigte nur kurz ein schwarzes Rechteck:** Nach dem Umschalten werden Layout und Bild nochmals neu gezeichnet; Fehler dabei brechen das Programm nicht mehr ab, sondern gehen mit einer Meldung in die Konsole und das Fenster kehrt zurück. Wer weiterhin ein Problem hat, kann mit der Umgebungsvariable `KATIECAD_VOLLBILD=sdl` den Vollbildmodus von SDL statt des randlosen Fensters verwenden.
 - Neu (experimentell): **Scharfe Darstellung auf dem Mac:** Einstellungen › Scharfe Darstellung (Retina) bzw. `KATIECAD_RETINA=1` schaltet die hochauflösende Darstellung ein; Text und Symbole sind dann deutlich schärfer als in der bisherigen, vom System hochgezogenen Darstellung. Wirkt nach einem Neustart. Noch nicht auf allen Macs geprüft, deshalb standardmäßig aus.
 - Fix: **Maximieren-Knopf ohne Wirkung:** Auf manchen Systemen ignoriert das Fenstersystem die Maximieren-Anfrage still, das Fenster blieb klein. Kommt nach dem Klick keine Rückmeldung und ändert sich die Größe nicht, spannt das Programm das Fenster jetzt selbst über den Arbeitsbereich (ohne Taskleiste) des Monitors; ein weiterer Klick stellt die vorherige Größe wieder her. Nur Windows und X11; unter Wayland und macOS ist das Verhalten unverändert.
 

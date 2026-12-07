@@ -158,7 +158,7 @@ def _base_logisch(v):
 
 def _base_ui_skala():
     from katiecad.ui.kt import _base
-    return _base.ui_skala()
+    return _base.punkt_faktor()
 
 
 def _monitor_voll():
@@ -389,14 +389,32 @@ class Titelleiste(Widget):
         if an:
             if self.gespannt:                      # spread over all monitors: first back
                 self.alle_umschalten()
-            rect = _monitor_voll()
+            rect = None if os.environ.get("KATIECAD_VOLLBILD", "").strip().lower() == "sdl" \
+                else _monitor_voll()
             self._voll_vorher = (_fenster_rechteck(), self.maximiert)
             self.voll = True
             if rect is not None:
+                def neu_zeichnen(_dt=None):
+                    # after the size change: layout and picture once more (black window otherwise)
+                    try:
+                        self._bar_zeigen(False)
+                        self.root_tk._kt_alles_ungueltig()
+                        Window.canvas.ask_update()
+                    except Exception:
+                        pass
+
                 def jetzt(_dt=None):
-                    self._bar_zeigen(False)
-                    _fenster_rechteck(rect)
-                    self._bar_zeigen(False)
+                    try:
+                        self._bar_zeigen(False)
+                        _fenster_rechteck(rect)
+                        self._bar_zeigen(False)
+                        Clock.schedule_once(neu_zeichnen, 0.2)
+                        Clock.schedule_once(neu_zeichnen, 0.7)
+                    except Exception:
+                        import traceback
+                        print("[KatieCAD] Vollbild fehlgeschlagen:\n" + traceback.format_exc())
+                        self.voll = False
+                        self._bar_zeigen(True)
                 if self.maximiert:
                     Window.restore()
                     Clock.schedule_once(jetzt, 0.1)
@@ -413,11 +431,15 @@ class Titelleiste(Widget):
             Window.fullscreen = False
 
         def zurueck(_dt=None):
-            self._bar_zeigen(True)
-            if rect is not None:
-                _fenster_rechteck(rect)
-            if maxi:
-                Clock.schedule_once(lambda dt: Window.maximize(), 0.05)
+            try:
+                self._bar_zeigen(True)
+                if rect is not None:
+                    _fenster_rechteck(rect)
+                if maxi:
+                    Clock.schedule_once(lambda dt: Window.maximize(), 0.05)
+            except Exception:
+                import traceback
+                print("[KatieCAD] Vollbild beenden fehlgeschlagen:\n" + traceback.format_exc())
         Clock.schedule_once(zurueck, 0.05)
 
     def alle_umschalten(self):
