@@ -403,6 +403,26 @@ class Titelleiste(Widget):
                     except Exception:
                         pass
 
+                def kontrolle(_dt=None):
+                    # the window should cover the monitor now; if the system put it back (or the
+                    # rectangle is unknown), take the SDL full screen mode instead
+                    if not self.voll:
+                        return
+                    ist = None
+                    try:
+                        ist = _fenster_rechteck()
+                        ok = ist is not None and all(abs(a - b) <= 40 for a, b in zip(ist, rect))
+                    except Exception:
+                        ok = False
+                    if not ok:
+                        print("[KatieCAD] Vollbild: Fenster deckt den Monitor nicht ab "
+                              f"(ist={ist}, soll={rect}) - nutze SDL-Vollbild")
+                        try:
+                            self._bar_zeigen(False)
+                            Window.fullscreen = "auto"
+                        except Exception:
+                            pass
+
                 def jetzt(_dt=None):
                     try:
                         self._bar_zeigen(False)
@@ -410,6 +430,7 @@ class Titelleiste(Widget):
                         self._bar_zeigen(False)
                         Clock.schedule_once(neu_zeichnen, 0.2)
                         Clock.schedule_once(neu_zeichnen, 0.7)
+                        Clock.schedule_once(kontrolle, 1.2)
                     except Exception:
                         import traceback
                         print("[KatieCAD] Vollbild fehlgeschlagen:\n" + traceback.format_exc())
