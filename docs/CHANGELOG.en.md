@@ -1,6 +1,7 @@
 # Changes
 
 ## 1.2.4
+- Fix (3D view, buildings): **Clean wall joints:** When a wall ends in another wall, its end edge and its top edges were visible inside the top face of the other wall ("overlapping wall ends"), and the vertical edge between the two wall faces was missing at the joint. Lines inside the body of another wall are now left out and the vertical joint edge is added.
 - Fix (Mac): **Bold text and symbols clearer:** Fonts such as Helvetica Neue are kept in a collection file (.ttc) on the Mac and only the first cut was loaded, so there was no bold at all (labels, buttons such as "+" / "-"). All cuts are found and used now. The symbols of the window buttons (x, -, +) are drawn stronger.
 - Fix (Mac, sharp display): **Window started too large:** In the Retina mode the start size is set in points instead of pixels, checked once after the start and corrected if needed.
 - Fix (full screen, issue): **Full screen only showed a black rectangle briefly:** After switching, layout and picture are drawn once more; errors in that step no longer end the program but go to the console with a message and the window returns. If the problem persists, the environment variable `KATIECAD_VOLLBILD=sdl` uses the SDL full screen mode instead of the borderless window.

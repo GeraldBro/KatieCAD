@@ -32,7 +32,9 @@ FLUEGEL_DICKE = {"tuer": 40.0, "fenster": 30.0}     # thickness of the door leaf
 def _wand_sig(el):
     if isinstance(el, Wand):
         return (tuple(tuple(p) for p in el.punkte), el.geschlossen, el.dicke, el.ausrichtung,
-                el.hoehe, tuple(tuple(o) for o in getattr(el, "_oeff3", [])), el._zbasis)
+                el.hoehe, tuple(tuple(o) for o in getattr(el, "_oeff3", [])), el._zbasis,
+                tuple((tuple(tuple(round(c, 1) for c in p) for p in q), h)
+                      for q, h in zip(getattr(el, "_abzug", []), getattr(el, "_abzug_h", []))))
     if isinstance(el, Decke):
         return (tuple(tuple(p) for p in el.punkte), el.art, el.dicke, el.hoehe, el._zbasis,
                 tuple(tuple(tuple(p) for p in l) for l in getattr(el, "_aussparungen", [])))
@@ -64,7 +66,9 @@ def virtuelle_netze(el):
     netze = []
     if isinstance(el, Wand):
         zb = el._zbasis
-        netze = wand_netze([(q, a + zb, b + zb) for q, a, b in el.stuecke3d() if b - a > 1e-6])
+        netze = wand_netze([(q, a + zb, b + zb) for q, a, b in el.stuecke3d() if b - a > 1e-6],
+                           [(q, h[0], h[1]) for q, h in zip(getattr(el, "_abzug", []),
+                                                            getattr(el, "_abzug_h", []))])
     elif isinstance(el, Treppe):
         zb = el._zbasis
         netze = wand_netze([(q, a + zb, b + zb) for q, a, b in el.stuecke3d()])
@@ -360,13 +364,31 @@ def _im_stueck(p, st):
     return not (pos and neg)
 
 
-def wand_netze(stuecke):
+def _strikt_innen(p, st, rand=0.6):
+    """Point p inside the box st = (quad, z from, z to) with a margin (the faces and the top / bottom
+    plane of the box count as inside only if p is clearly inside the plan outline)."""
+    x, y, z = p
+    q, za, zb = st
+    if z < za - rand or z > zb + rand:
+        return False
+    for i in range(len(q)):
+        (ax, ay), (bx, by) = q[i], q[(i + 1) % len(q)]
+        d = math.hypot(bx - ax, by - ay) or 1.0
+        if ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / d <= rand:
+            return False
+    return True
+
+
+def wand_netze(stuecke, abzug=None):
     """One mesh for the whole wall (all boxes) with only the REAL edges: edges inside a
     flat face (where two boxes meet in one plane) and inside the solid are left out, so the
     wall stays in one piece in the 3D view. Faces of all boxes are kept (hidden-line)."""
     if not stuecke:
         return []
     stuecke = [(_quad_ccw(q), a, b) for q, a, b in stuecke]
+    # bodies of OTHER walls (same storey): edges inside them are not drawn (where a wall ends in
+    # another one, its end and the top edges inside the other wall's top face stay away)
+    abzug = [(_quad_ccw(q), a, b) for q, a, b in (abzug or [])]
     nz = G.Netz()
     verts = []
     kanten = []                                   # (a, b, n1, n2)
@@ -419,11 +441,28 @@ def wand_netze(stuecke):
                 px, py, pz = a[0] + ex * t - v[0], a[1] + ey * t - v[1], a[2] + ez * t - v[2]
                 if px * px + py * py + pz * pz < 0.01:
                     ts.add(t)
+        for aq, za_, zb_ in abzug:                 # split where the edge enters / leaves another wall
+            for i in range(len(aq)):
+                (cx_, cy_), (dx_, dy_) = aq[i], aq[(i + 1) % len(aq)]
+                fx, fy = dx_ - cx_, dy_ - cy_
+                n_ = ex * fy - ey * fx
+                if abs(n_) > 1e-9:
+                    t = ((cx_ - a[0]) * fy - (cy_ - a[1]) * fx) / n_
+                    u = ((cx_ - a[0]) * ey - (cy_ - a[1]) * ex) / n_
+                    if 1e-6 < t < 1 - 1e-6 and -1e-6 <= u <= 1 + 1e-6:
+                        ts.add(t)
+            if abs(ez) > 1e-9:
+                for zz in (za_, zb_):
+                    t = (zz - a[2]) / ez
+                    if 1e-6 < t < 1 - 1e-6:
+                        ts.add(t)
         ts = sorted(ts)
         for t0, t1 in zip(ts, ts[1:]):
             p0 = (a[0] + ex * t0, a[1] + ey * t0, a[2] + ez * t0)
             p1 = (a[0] + ex * t1, a[1] + ey * t1, a[2] + ez * t1)
             m = tuple((u + w) / 2 for u, w in zip(p0, p1))
+            if abzug and any(_strikt_innen(m, st) for st in abzug):
+                continue
             inn = []
             for s1 in (1, -1):
                 for s2 in (1, -1):
@@ -440,6 +479,37 @@ def wand_netze(stuecke):
                 continue
             gesehen.add(k)
             neu.kante(pkt(p0), pkt(p1))
+    # where a side face of this wall meets the face of another wall (T joint, wall ending in a wall):
+    # the vertical crease line there is not an edge of either box (it ends inside the other wall)
+    for q, za, zb in stuecke:
+        for aq, za2, zb2 in abzug:
+            z0, z1 = max(za, za2), min(zb, zb2)
+            if z1 - z0 < 1e-6:
+                continue
+            for i in range(len(q)):
+                (ax, ay), (bx, by) = q[i], q[(i + 1) % len(q)]
+                for j in range(len(aq)):
+                    (cx, cy), (dx, dy) = aq[j], aq[(j + 1) % len(aq)]
+                    ex, ey, fx, fy = bx - ax, by - ay, dx - cx, dy - cy
+                    n = ex * fy - ey * fx
+                    if abs(n) < 1e-9 * (math.hypot(ex, ey) * math.hypot(fx, fy) or 1.0):
+                        continue
+                    t = ((cx - ax) * fy - (cy - ay) * fx) / n
+                    u = ((cx - ax) * ey - (cy - ay) * ex) / n
+                    # proper crossing only (corners are edges of the boxes anyway)
+                    if not (1e-4 < t < 1 - 1e-4 and 1e-4 < u < 1 - 1e-4):
+                        continue
+                    px, py = ax + ex * t, ay + ey * t
+                    mz = (z0 + z1) / 2.0
+                    if any(_strikt_innen((px, py, mz), st) for st in stuecke + abzug
+                           if st is not (q, za, zb) and st is not (aq, za2, zb2)
+                           and not (st[0] is q or st[0] is aq)):
+                        continue
+                    k = ((round(px, 1), round(py, 1), round(z0, 1)), (round(px, 1), round(py, 1), round(z1, 1)))
+                    if k in gesehen:
+                        continue
+                    gesehen.add(k)
+                    neu.kante(pkt((px, py, z0)), pkt((px, py, z1)))
     return [neu]
 
 

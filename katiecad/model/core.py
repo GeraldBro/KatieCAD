@@ -1577,6 +1577,7 @@ class Wand(Polylinie):
         kw.pop("_luecken", None)
         kw.pop("_fenster", None)
         kw.pop("_abzug", None)
+        kw.pop("_abzug_h", None)
         kw.pop("_abzug_schr", None)
         super().__init__(punkte, geschlossen, **kw)
         self.typ = "wand"
@@ -1591,6 +1592,7 @@ class Wand(Polylinie):
         self._luecken = []            # runtime only: [(segment, t0, t1)] door gaps
         self._fenster = []            # runtime only: window openings (hatch stays free there)
         self._abzug = []              # runtime only: bodies of other walls (faces inside them vanish)
+        self._abzug_h = []            # runtime only: (z from, z to) of every quad in _abzug (3D view)
         self._abzug_schr = []         # runtime only: bodies of earlier hatched walls (no double hatch)
 
     def to_dict(self):
@@ -1598,6 +1600,7 @@ class Wand(Polylinie):
         d.pop("_luecken", None)
         d.pop("_fenster", None)
         d.pop("_abzug", None)
+        d.pop("_abzug_h", None)
         d.pop("_abzug_schr", None)
         d.pop("_oeff3", None)
         d.pop("_netz3d", None)
@@ -2425,7 +2428,7 @@ def waende_bereinigen(waende):
         boxen.append((min(x for x, _ in pts), min(y for _, y in pts),
                       max(x for x, _ in pts), max(y for _, y in pts)) if pts else None)
     for i, w in enumerate(waende):
-        w._abzug, w._abzug_schr = [], []
+        w._abzug, w._abzug_schr, w._abzug_h = [], [], []
         for j, v in enumerate(waende):
             if i == j or boxen[i] is None or boxen[j] is None or w.etage != v.etage:
                 continue
@@ -2433,6 +2436,7 @@ def waende_bereinigen(waende):
             if b[2] < a[0] or b[0] > a[2] or b[3] < a[1] or b[1] > a[3]:
                 continue
             w._abzug += koerper[j]
+            w._abzug_h += [(v._zbasis, v._zbasis + v.hoehe)] * len(koerper[j])   # z range per body quad (3D)
             if j < i and v.schraffur in ("schraeg", "kreuz") and v.schraffur_abstand == w.schraffur_abstand:
                 w._abzug_schr += koerper[j]
 

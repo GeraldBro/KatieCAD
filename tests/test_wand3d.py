@@ -468,4 +468,17 @@ for _sp_ in ("de", "en", "es", "fr"):
     check(i18n.TEXTE[_sp_].get("menu.ansicht.uiskala") and "{p}" in i18n.TEXTE[_sp_].get("msg.ui_skala", ""),
           f"i18n UI-Skala {_sp_}")
 
+# ---- a wall ending in another wall: no edges inside the other wall's body / top face ------------
+from katiecad.model import szene3d as _S3
+_B = ([(0, -120), (4000, -120), (4000, 120), (0, 120)], 0.0, 2500.0)
+_A = ([(1900, 0), (2100, 0), (2100, 3000), (1900, 3000)], 0.0, 2500.0)
+def _kanten(netz):
+    return [(netz.punkte[a], netz.punkte[b]) for a, b in netz.kanten]
+_nA = _S3.wand_netze([_A], [_B])[0]
+_mid = [tuple((u + w) / 2 for u, w in zip(a, b)) for a, b in _kanten(_nA)]
+check(all(not _S3._strikt_innen(m, _B) for m in _mid), "Wandende: keine Kante im anderen Wandkoerper")
+check(any(abs(a[0] - 1900) < 1e-6 and abs(b[0] - 1900) < 1e-6 and abs(a[1] - 120) < 1e-6 and abs(b[1] - 120) < 1e-6
+          and abs(abs(a[2] - b[2]) - 2500) < 1e-6 for a, b in _kanten(_nA)), "Wandende: senkrechte Kante an der Anschlussflaeche bleibt")
+_nA0 = _S3.wand_netze([_A])[0]
+check(len(_kanten(_nA0)) > len(_kanten(_nA)), "ohne Nachbarwand bleiben alle Kanten")
 print("test_wand3d Etagenansicht OK", ok)
