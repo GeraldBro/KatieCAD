@@ -61,6 +61,7 @@ from katiecad.ui.aendern import AendernMixin
 from katiecad.ui.toolbar_dock import ToolbarDockMixin
 from katiecad.ui.tabs import TabsMixin
 from katiecad.ui.blockleiste import BlockleisteMixin
+from katiecad.ui.etagenleiste import EtagenleisteMixin
 from katiecad.model import geom2d as G2
 from katiecad.model import auswahl as AUSW
 from katiecad.electrical import nummerierung as NUM
@@ -281,7 +282,7 @@ _EINFACHE_TYPEN = frozenset((
     "linie", "kreis", "bogen", "rechteck", "polylinie", "ellipse", "spline", "text", "wand",
     "oeffnung", "kabelkanal", "raum", "decke", "treppe", "bemassung", "schraffur", "solid", "linien"))
 
-class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarDockMixin):
+class CadApp(TabsMixin, BlockleisteMixin, EtagenleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarDockMixin):
     def __init__(self, root):
         self.root = root
         if _MAC:
@@ -558,6 +559,7 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
         self.root.bind("<Control-w>", lambda e: (self.tab_schliessen(), "break")[1])
         self.root.bind("<Control-W>", lambda e: (self.tab_schliessen(), "break")[1])
         self._blockleiste_wiederherstellen()     # docked block browser (ui/blockleiste.py)
+        self._etagenleiste_wiederherstellen()    # docked storey bar (ui/etagenleiste.py)
 
     # --------------------------------------------------------
     # Properties
@@ -1524,6 +1526,13 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             m_bl.add_radiobutton(label=tr(text), value=seite, variable=self._blockleiste_var(),
                                  command=lambda s=seite: self.blockleiste_setzen(s))
         m_ansicht.add_cascade(label=tr("menu.ansicht.blockleiste"), menu=m_bl)
+        m_el = tk.Menu(m_ansicht, tearoff=0)
+        for seite, text in (("", "menu.ansicht.blockleiste.aus"),
+                            ("links", "menu.ansicht.blockleiste.links"),
+                            ("rechts", "menu.ansicht.blockleiste.rechts")):
+            m_el.add_radiobutton(label=tr(text), value=seite, variable=self._etagenleiste_var(),
+                                 command=lambda s=seite: self.etagenleiste_setzen(s))
+        m_ansicht.add_cascade(label=tr("menu.ansicht.etagenleiste"), menu=m_el)
         m_ansicht.add_separator()
         m_ansicht.add_command(label=tr("menu.ansicht.reset"),
                               command=self._reset_view)
@@ -6392,6 +6401,7 @@ class CadApp(TabsMixin, BlockleisteMixin, AendernMixin, Ansicht3DMixin, ToolbarD
             self._layer_anzeige_nachziehen()          # layer list follows the selection
         except (AttributeError, tk.TclError):
             pass
+        self._etagenleiste_aktualisieren()            # storey bar follows the drawing
         self._vp_fang_cache = None            # snap points of the 3D model are recomputed
         if self._ansicht3d is not None:
             try:
